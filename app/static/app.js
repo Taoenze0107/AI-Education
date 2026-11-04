@@ -91,7 +91,7 @@ function list(items, empty = "暂无") {
 }
 function block(title, content, kind = "") {
   const element = node("div", null, `result-block ${kind}`);
-  element.append(node("h4", title));
+  element.append(node("h3", title));
   if (typeof content === "string") element.append(node("p", content));
   else if (content) element.append(content);
   return element;
@@ -101,9 +101,17 @@ function detail(title, content) {
   element.append(node("summary", title), content);
   return element;
 }
-function announce(message) {
-  $("liveStatus").textContent = message;
+function announce(message, { transient = false } = {}) {
+  const status = $("liveStatus");
+  status.textContent = message;
+  status.hidden = !message;
+  status.dataset.transient = String(transient);
+  status.dataset.page = document.body.dataset.page || "home";
 }
+window.clearTransientStatus = page => {
+  const status = $("liveStatus");
+  if (status.dataset.transient === "true" && status.dataset.page !== page) announce("");
+};
 function focusElement(element) {
   if (!element) return;
   if (window.flowReveal) window.flowReveal(element);
@@ -316,8 +324,8 @@ function refreshLocks() {
   $("runButton").textContent = state.busy
     ? "正在处理，请稍候…"
     : state.session
-      ? "提交下一轮诊断"
-      : "提交诊断";
+      ? "再次查看反馈"
+      : "查看反馈";
 }
 async function action(message, work) {
   if (state.busy) return;
@@ -325,7 +333,7 @@ async function action(message, work) {
   const trigger = document.activeElement;
   state.busy = true;
   refreshLocks();
-  announce(message);
+  announce(message, { transient: true });
   try {
     await work();
   } catch (error) {
@@ -370,9 +378,9 @@ function resetSession(message) {
   $("rawDetails").hidden = true;
   $("raw").textContent = "";
   $("historyContent").replaceChildren(
-    node("p", "还没有实验记录。请提交诊断，或查找已有记录。", "empty"),
+    node("p", "还没有实验记录。请查看反馈，或查找已有记录。", "empty"),
   );
-  $("sessionState").textContent = "提交诊断后会自动保存记录。";
+  $("sessionState").textContent = "查看反馈后会自动保存记录。";
   persist();
   refreshLocks();
   if (message) announce(message);
@@ -896,6 +904,7 @@ function sourceVisibility() {
   $("anomalyFields").hidden = !$("includeAnomaly").checked;
   $("consistencyFields").hidden = !$("includeConsistency").checked;
   $("mathFields").hidden = !$("includeMath").checked;
+  window.refreshCalculationReference?.();
 }
 function fillPayload(payload) {
   const p = clone(payload);
@@ -925,6 +934,8 @@ function fillPayload(payload) {
     $(id).value = m[key] ?? "";
   $("tolerance").value = m.tolerance_percent ?? 5;
   $("studentSteps").value = (m.student_steps || []).join("\n");
+  $("calculationReference").open = false;
+  $("referenceSettings").open = false;
   $("variableRows").replaceChildren();
   Object.entries(m.variables || {}).forEach(([key, value]) =>
     addVariable(key, value),
@@ -1170,7 +1181,7 @@ function applyPcEvidence(result) {
   $("referenceResult").value = math.reference_result ?? "";
   $("tolerance").value = math.tolerance_percent ?? 5;
   $("mathUnit").value = math.unit || "";
-  $("studentSteps").value = (math.student_steps || []).join("\n");
+  // Analysis supplies comparison evidence, never the student's own written work.
   $("variableRows").replaceChildren();
   Object.entries(math.variables || {}).forEach(([name, value]) => addVariable(name, value));
   sourceVisibility();
@@ -1412,6 +1423,7 @@ function changeMode(target) {
     state.mode = target;
     document.querySelector('[data-view="calculation"] .evidence-group').hidden = target === "json";
   $("studentExplanation").parentElement.hidden = target === "json";
+    $("evidenceReview").hidden = target === "json";
     $("jsonFields").hidden = target !== "json";
     announce(
       target === "json"
@@ -1428,6 +1440,7 @@ function changeMode(target) {
 
 // All network-backed controls share one action lock to keep session/attempt targets stable.
 function addExperiment(id, title = EXPERIMENTS[id] || id) {
+  EXPERIMENTS[id] = title;
   for (const select of [$("experimentId"), $("knowledgeExperiment")]) {
     const existing = [...select.options].find((option) => option.value === id);
     if (existing) {
@@ -1438,11 +1451,12 @@ function addExperiment(id, title = EXPERIMENTS[id] || id) {
       select.append(option);
     }
   }
+  window.refreshExperimentChooser?.();
 }
 function sessionLabel(count = state.history?.summary.attempt_count || 0) {
   $("sessionState").textContent = state.session
     ? `已完成 ${count} 轮诊断`
-    : "提交诊断后会自动保存记录。";
+    : "查看反馈后会自动保存记录。";
 }
 function setSession(session) {
   state.session = session;
@@ -1456,6 +1470,7 @@ function setSession(session) {
 }
 async function ensureSession() {
   if (state.session) return state.session;
+  window.ensureRecordIdentity?.();
   const student = $("studentId").value.trim();
   if (!student) invalid([{ field: "studentId", message: "请填写记录编号。" }]);
   const session = await request("/api/v1/sessions", {
@@ -1531,7 +1546,7 @@ function diagnosisContent(data, payload = null) {
   }
   if (basis.children.length) content.append(detail("查看复算与完整检查依据", basis));
   if (data.knowledge_matches.length) {
-    const matches = node("div"); data.knowledge_matches.forEach(match => matches.append(knowledgeCard(match, "h4")));
+    const matches = node("div"); data.knowledge_matches.forEach(match => matches.append(knowledgeCard(match, "h3")));
     content.append(detail(`阅读相关知识与来源（${data.knowledge_matches.length} 条）`, matches));
   }
   content.append(node("p", `本轮使用${ENGINES[data.engine_mode] || "证据诊断"}。结果依据你提供的记录。`, "meta"));
@@ -1673,7 +1688,7 @@ function renderHistory(history) {
         state.mode === "json" ? $("payload") : $("studentExplanation"),
       );
       announce(
-        `已载入第 ${attempt.attempt_number} 轮证据。修改后可继续提交诊断。`,
+        `已载入第 ${attempt.attempt_number} 轮证据。修改后可继续查看反馈。`,
       );
     });
     controls.append(view, reuse);
@@ -1816,7 +1831,7 @@ async function recordOutcome() {
   }
   selectAttempt(state.attempt, payload);
   focusElement($("outcomeHeading"));
-  announce("修改记录已保存。更新证据后，可提交下一轮诊断。");
+  announce("修改记录已保存。更新证据后，可再次查看反馈。");
   try {
     await loadHistory();
   } catch (_) {
@@ -1824,39 +1839,52 @@ async function recordOutcome() {
   }
 }
 async function browseKnowledge() {
-  const query = $("knowledgeQuery").value.trim();
-  const experiment = $("knowledgeExperiment").value;
-  const params = new URLSearchParams();
-  if (experiment) params.set("experiment_id", experiment);
-  if (query) {
-    params.set("q", query);
-    params.set("top_k", "10");
+  const summary = $("knowledgeSummary");
+  const results = $("knowledgeResults");
+  summary.textContent = "正在查找知识…";
+  results.setAttribute("aria-busy", "true");
+  try {
+    const query = $("knowledgeQuery").value.trim();
+    const experiment = $("knowledgeExperiment").value;
+    const params = new URLSearchParams();
+    if (experiment) params.set("experiment_id", experiment);
+    if (query) {
+      params.set("q", query);
+      params.set("top_k", "10");
+    }
+    let documents = await request(
+      `/api/v1/knowledge/${query ? "search" : "documents"}?${params}`,
+    );
+    if (query && experiment)
+      documents = documents.filter((item) =>
+        [experiment, "generic"].includes(item.experiment_id),
+      );
+    if (experiment) documents.sort((a,b) => Number(b.experiment_id === experiment) - Number(a.experiment_id === experiment));
+    $("knowledgeResults").replaceChildren(
+      ...documents.map((document) => knowledgeCard(document)),
+    );
+    if (!documents.length)
+      $("knowledgeResults").append(
+        node("p", "没有匹配的条目。尝试其他关键词或浏览全部条目。", "empty"),
+      );
+    $("knowledgeSummary").textContent = query
+      ? `找到 ${documents.length} 条相关知识（最多展示 10 条）。`
+      : `显示 ${documents.length} 条知识。`;
+    documents.forEach((document) =>
+      addExperiment(
+        document.experiment_id,
+        EXPERIMENTS[document.experiment_id] || document.title,
+      ),
+    );
+    // Every entry point shares completion, including topic links and shortcut chips.
+    if (/^正在(?:查找知识|浏览全部知识)…$/.test($("liveStatus").textContent)) announce("");
+    return documents;
+  } catch (error) {
+    summary.textContent = "知识暂时未能加载，请重试搜索或浏览全部条目。";
+    throw error;
+  } finally {
+    results.setAttribute("aria-busy", "false");
   }
-  let documents = await request(
-    `/api/v1/knowledge/${query ? "search" : "documents"}?${params}`,
-  );
-  if (query && experiment)
-    documents = documents.filter((item) =>
-      [experiment, "generic"].includes(item.experiment_id),
-    );
-  if (experiment) documents.sort((a,b) => Number(b.experiment_id === experiment) - Number(a.experiment_id === experiment));
-  $("knowledgeResults").replaceChildren(
-    ...documents.map((document) => knowledgeCard(document)),
-  );
-  if (!documents.length)
-    $("knowledgeResults").append(
-      node("p", "没有匹配的条目。尝试其他关键词或浏览全部条目。", "empty"),
-    );
-  $("knowledgeSummary").textContent = query
-    ? `找到 ${documents.length} 条相关知识（最多展示 10 条）。`
-    : `显示 ${documents.length} 条知识。`;
-  documents.forEach((document) =>
-    addExperiment(
-      document.experiment_id,
-      EXPERIMENTS[document.experiment_id] || document.title,
-    ),
-  );
-  return documents;
 }
 async function refreshHealth() {
   try {
@@ -1906,7 +1934,7 @@ $("newSessionButton").addEventListener("click", () =>
     resetSession();
     await ensureSession();
     await loadHistory();
-    announce("新的实验记录已准备好，请填写证据并提交诊断。");
+    announce("新的实验记录已准备好，请填写证据并查看反馈。");
   }),
 );
 for (const id of ["studentId", "experimentId", "courseId"])
@@ -1936,7 +1964,7 @@ $("addExperimentButton").addEventListener("click", () => {
   resetSession();
   fillPayload(emptyPayload());
   focusElement($("experimentId"));
-  announce(`已选择实验 ${id}。填写证据后即可提交诊断。`);
+  announce(`已选择实验 ${id}。填写证据后即可查看反馈。`);
 });
 $("loadSampleButton").addEventListener("click", () => {
   if (state.busy) return;
@@ -1953,7 +1981,7 @@ $("loadSampleButton").addEventListener("click", () => {
   $("materialCharts").hidden = true; if (typeof lastCharts !== "undefined") lastCharts = null;
   $("csvImportStatus").textContent = ""; $("materialAnalysisStatus").textContent = "";
   fillPayload(sampleFor(experiment, $("sampleKind").value));
-  announce("样例已载入，可修改证据或直接提交诊断。");
+  announce("样例已载入，可修改证据或直接查看反馈。");
 });
 $("clearEvidenceButton").addEventListener("click", () => {
   if (!state.busy) {
@@ -2047,7 +2075,6 @@ $("knowledgeForm").addEventListener("submit", (event) => {
   event.preventDefault();
   action("正在查找知识…", async () => {
     await browseKnowledge();
-    announce($("knowledgeSummary").textContent);
   });
 });
 $("browseKnowledgeButton").addEventListener("click", () =>
@@ -2055,7 +2082,6 @@ $("browseKnowledgeButton").addEventListener("click", () =>
     $("knowledgeQuery").value = "";
     $("knowledgeExperiment").value = "";
     await browseKnowledge();
-    announce($("knowledgeSummary").textContent);
   }),
 );
 $("refreshHealthButton").addEventListener("click", () =>

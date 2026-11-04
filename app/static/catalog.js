@@ -21,6 +21,45 @@ function restoreCatalogStartup(){
   }
 }
 function catalogTopic(id) { return catalogTopics.find(t => t.experiment_id === id); }
+// Filtering only changes the available choices; it never changes the active record.
+function prepareExperimentChoices(topics, experiments, aliases, query) {
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const entries = topics.map(topic => ({id:topic.experiment_id, title:topic.title, area:topic.area,
+    search:[topic.title,topic.experiment_id,topic.summary,topic.relation,
+      ...aliases.filter(item=>item.experiment_ids.includes(topic.experiment_id)).map(item=>item.label)].join(" ").toLocaleLowerCase()}));
+  const known = new Set(entries.map(entry=>entry.id));
+  for (const [id,title] of Object.entries(experiments)) if (!known.has(id)) entries.push({id,title,area:"other",search:`${id} ${title}`.toLocaleLowerCase()});
+  return entries.filter(entry=>terms.every(term=>entry.search.includes(term)));
+}
+function renderExperimentChooser() {
+  if (!catalogBuilt) return;
+  const select=$("experimentId"), selected=select.value, query=$("experimentSearch").value;
+  const currentTitle=select.selectedOptions[0]?.textContent||EXPERIMENTS[selected]||selected;
+  const matches=prepareExperimentChoices(catalogTopics,EXPERIMENTS,catalogBooks.flatMap(book=>book.items),query);
+  const groups=[];
+  if (selected && !matches.some(entry=>entry.id===selected)) {
+    const retained=node("optgroup");retained.label="当前实验（保留）";
+    const option=node("option",currentTitle);option.value=selected;retained.append(option);groups.push(retained);
+  }
+  for (const [area,label] of [...Object.entries(CATALOG_AREAS),["other","通用与自定义"]]) {
+    const entries=matches.filter(entry=>entry.area===area);if(!entries.length)continue;
+    const group=node("optgroup");group.label=label;
+    for(const entry of entries){const option=node("option",entry.title);option.value=entry.id;group.append(option);}
+    groups.push(group);
+  }
+  select.replaceChildren(...groups);
+  if(selected)select.value=selected;
+  $("clearExperimentSearch").hidden=!query;
+  $("experimentMatchStatus").textContent=query.trim()
+    ? matches.length ? `找到 ${matches.length} 项。搜索不会切换实验，请在列表中选择。` : "没有匹配的实验，当前选择已保留。试试其他关键词，或清除搜索。"
+    : `${catalogTopics.length} 个实验，按学科分组。也可先输入名称或关键词查找。`;
+}
+let experimentChooserQueued=false;
+window.refreshExperimentChooser=()=>{
+  if(!catalogBuilt||experimentChooserQueued)return;
+  experimentChooserQueued=true;
+  queueMicrotask(()=>{experimentChooserQueued=false;renderExperimentChooser();});
+};
 function catalogButton(label,callback,kind="secondary") {
   const b=node("button",label,kind);b.type="button";b.addEventListener("click",()=>{if(!state.busy)callback();});return b;
 }
@@ -209,7 +248,7 @@ function catalogReplaceDraft(callback){
   prompt.append(catalogButton("替换草稿并继续",()=>{prompt.remove();callback();}),catalogButton("保留当前草稿",()=>{prompt.remove();announce("已保留当前草稿。");},"plain"));view.querySelector(".page-heading").after(prompt);prompt.scrollIntoView({behavior:"smooth",block:"center"});announce("示例已准备好，选择是否替换当前草稿。");
 }
 function clearCatalogMaterial(){importedMaterialFile=null;importedCsvRuns.clear();lastCharts=null;$("materialCharts").hidden=true;$("csvImportStatus").textContent="";$("materialAnalysisStatus").textContent="";$("catalogAnalysisCache").value="";clearErrors();}
-function catalogStartTopic(topic){clearCatalogMaterial();addExperiment(topic.experiment_id,topic.title);$("experimentId").value=topic.experiment_id;resetSession();fillPayload(emptyPayload());persist();goPage("/experiment");announce(`已选择${topic.title}。填写匿名编号后录入自己的读数。`);}
+function catalogStartTopic(topic){clearCatalogMaterial();addExperiment(topic.experiment_id,topic.title);$("experimentId").value=topic.experiment_id;resetSession();fillPayload(emptyPayload());persist();goPage("/data");$("recordSettings").open=false;announce(`已选择${topic.title}。按表头录入自己的读数。`);}
 function catalogLoadCase(topic,caseData,analysis){
   clearCatalogMaterial();addExperiment(topic.experiment_id,topic.title);$("experimentId").value=topic.experiment_id;resetSession();
   const raw={...analysis.raw_measurements};
@@ -223,7 +262,7 @@ function catalogLoadCase(topic,caseData,analysis){
   }else if(topic.experiment_id==="ohms_law"){
     $("quickVoltage").value=caseData.columns.voltage_V.join(", ");$("quickCurrent").value=caseData.columns.current_mA.join(", ");
   }
-  persist();goPage($("studentId").value.trim()?"/data":"/experiment");saveDraft();
+  persist();goPage("/data");saveDraft();
   announce("已载入教学模拟数据。请写自己的观察和计算，并核实条件后再提交；示例不代表真实测量。");
 }
 function inputId(topic,key){return `catalog-${topic.experiment_id}-${key}`;}
@@ -270,7 +309,7 @@ function buildCatalogInputs(){
   const holder=node("section",null,"catalog-input-panel");holder.id="catalogInputPanel";holder.hidden=true;
   for(const [id,value] of [["catalogDataOrigin","manual-entry"],["catalogAnalysisCache",""]]){const input=node("input");input.type="hidden";input.id=id;input.value=value;holder.append(input);}
   catalogTopics.filter(t=>!LEGACY_EXPERIMENTS.has(t.experiment_id)).forEach(topic=>{
-    const panel=node("section",null,"catalog-experiment-input");panel.dataset.experiment=topic.experiment_id;panel.hidden=true;panel.append(node("h3",`${topic.title} · 录入读数`),node("p","每列用逗号分隔，读数一一对应。保留原始单位，系统按下面的处理方法换算。","hint"));
+    const panel=node("section",null,"catalog-experiment-input");panel.dataset.experiment=topic.experiment_id;panel.hidden=true;panel.append(node("h2",`${topic.title} · 录入读数`,"input-section-heading"),node("p","每列用逗号分隔，读数一一对应。保留原始单位，系统按下面的处理方法换算。","hint"));
     const grid=node("div",null,"grid-2");topic.columns.forEach(c=>learningField(grid,inputId(topic,c.key),`${c.label}（${c.unit}，逗号分隔）`,"填写至少 3 组读数"));topic.parameters.forEach(p=>learningField(grid,inputId(topic,p.key),`${p.label}（${p.unit}）`,"填写实验参数",{type:"number",value:String(p.default)}));panel.append(grid);
     const actions=node("div",null,"actions");actions.append(catalogButton("写入数据并绘图",()=>action("正在处理读数…",async()=>{const reading=readCatalogReadings(topic);const analysis=await request(`/api/v1/experiments/${topic.experiment_id}/analyze`,{method:"POST",body:pretty(reading)});applyCatalogReadings(topic,reading,analysis,$("catalogDataOrigin").value||"manual-entry");})),catalogAnchor("浏览本实验的分级练习",`/experiments/${topic.experiment_id}`,"text-link"));panel.append(actions);
     const csv=detail("使用 CSV 文件录入",node("div"));const csvBody=csv.lastChild;const file=node("input");file.id=`catalogFile-${topic.experiment_id}`;file.type="file";file.accept=".csv,text/csv";const label=node("label","选择本实验 CSV 文件");label.htmlFor=file.id;
@@ -303,11 +342,15 @@ async function buildCatalog(){
       EXPERIMENTS[topic.experiment_id]=topic.title;addExperiment(topic.experiment_id,topic.title);
       if(!LEGACY_EXPERIMENTS.has(topic.experiment_id))LEARNING_PLANS[topic.experiment_id]={goal:topic.goal,data:topic.data_questions,checks:topic.checks,formula:topic.relation,unit:topic.output_unit,example:topic.cases[0].questions[0].solution[0],notes:topic.knowledge_ids};
     }
-    buildCatalogInputs();catalogBuilt=true;
+    buildCatalogInputs();catalogBuilt=true;renderExperimentChooser();
     refreshCatalogInputs({hydrate:true});restoreCatalogStartup();renderPage();if(flowReady)saveDraft();
     const home=$("homeFeaturedTopics");catalogTopics.filter(t=>["archimedes","grating_diffraction","thermal_expansion"].includes(t.experiment_id)).forEach((topic,i)=>{const a=catalogAnchor("",`/experiments/${topic.experiment_id}`,"featured-topic-link"),visual=node("div",null,"featured-topic-visual");visual.append(catalogIllustration(topic.area),node("span",String(i+1).padStart(2,"0"),"featured-topic-number"));a.append(visual,node("small",`${CATALOG_AREA_TITLES[topic.area]} / ${CATALOG_AREAS[topic.area]}`),node("strong",topic.title),node("p",topic.summary,"featured-topic-summary"),node("span","原理 · 分级练习 · 示例数据 →","featured-topic-caption"));home.append(a);});
-  }catch(error){$("catalogCount").textContent="实验资料暂时无法加载。";$("catalogDirectory").replaceChildren(catalogButton("重新载入实验资料",()=>location.reload()));}
+  }catch(error){$("catalogCount").textContent="实验资料暂时无法加载。";$("experimentMatchStatus").textContent="完整目录暂未载入，可以使用已有选项，或刷新后重试。";$("catalogDirectory").replaceChildren(catalogButton("重新载入实验资料",()=>location.reload()));}
 }
+$("experimentSearch").addEventListener("input",renderExperimentChooser);
+$("experimentSearch").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();focusElement($("experimentId"));}});
+$("clearExperimentSearch").addEventListener("click",()=>{$("experimentSearch").value="";renderExperimentChooser();$("experimentSearch").focus();});
+$("experimentId").addEventListener("change",renderExperimentChooser);
 for(const button of document.querySelectorAll("[data-catalog-mode]"))button.addEventListener("click",()=>{goPage(button.dataset.catalogMode==="interactive"?"/experiments?mode=interactive":"/experiments",{focus:false});});
 $("catalogSearchForm").addEventListener("submit",event=>{event.preventDefault();catalogFilterRows();});
 $("catalogLevel").addEventListener("change",catalogFilterRows);

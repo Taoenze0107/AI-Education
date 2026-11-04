@@ -30,7 +30,7 @@ const LEARNING_PLANS = {
     notes: ["generic-unit-prefixes", "generic-residuals", "generic-report"],
   },
 };
-const guideViews = ["experiment", "data", "review", "observations", "checks", "calculation", "diagnosis", "revision", "history"];
+const guideViews = ["data", "calculation", "diagnosis", "history"];
 let studyDocuments = [];
 let currentStudyExperiment = "";
 let learningBuilt = false;
@@ -67,26 +67,18 @@ function namedLearningVariables() {
 }
 function learningProgress() {
   const raw = rawLearningValues();
-  const checks = [...$("checkRows").children].filter(r => fieldValue(r, "name").value.trim());
   return [
-    ["实验", !!$("studentId").value.trim()],
-    ["数据", Object.values(raw).some(v => Array.isArray(v) ? v.length > 0 : v !== null && v !== "")],
-    ["核查", $("includeAnomaly").checked && !!$("observedFeatures").value.trim() && $("includeConsistency").checked && checks.some(r => ["true", "false"].includes(fieldValue(r, "passed").value))],
+    ["记录", Object.values(raw).some(v => Array.isArray(v) ? v.length > 0 : v !== null && v !== "")],
     ["计算", $("includeMath").checked && !!$("studentResult").value.trim() && !!$("studentSteps").value.trim()],
     ["反馈", !!state.attempt],
   ];
 }
 function questionsFor(page, plan) {
   return {
-    experiment: { instruction: plan.goal, questions: [["准备用哪个匿名编号保存记录？", "studentId"], ["要测量的物理量是什么？选对实验了吗？", "experimentId"]], next: ["选好实验后，进入数据页。", "/data"] },
-    data: { instruction: "先保留原始读数，再看图。填写示例只用于体验，不代表真实测量。", questions: plan.data.map(t => [t]), next: ["写入数据后，核对观察与实验条件。", "/review"] },
-    review: { instruction: "观察描述数据特征；核查说明实验条件；计算记录处理过程。填写齐全并不等于结论正确。", questions: [["你看到的变化或异常，能对应到哪组读数？", "observedFeatures"], ["哪些条件已经核实，哪些还不能确认？", "includeConsistency"]], next: ["先完成下方观察和核查，再进入计算。", "/calculation"] },
-    observations: { instruction: "描述你实际看见的现象。还不能判断原因时，选择“尚不确定”。", questions: [[plan.data[1], "observedFeatures"], ["你有多确定？置信度只表示这次观察判断的把握。", "anomalyConfidence"]], next: ["填写观察后，返回证据摘要。", "/review"] },
-    checks: { instruction: "核实一项，再给一项结论。“通过”需要读数、接线或操作记录支持。", questions: plan.checks.slice(0, 2).map(t => [`是否确认：${t}？`, "addCheckButton"]), next: ["尚未核实的项目保留“待确认”。", "/review"] },
-    calculation: { instruction: "写你自己的结果和计算步骤；自动得到的参考值用于核对。", questions: [["变量是否已经换成公式要求的单位？", "formula"], ["每一步代入了什么数？结果为什么合理？", "studentSteps"]], next: ["完成下面计算后，点击“提交诊断”。", null] },
-    diagnosis: { instruction: "先看需要补什么，再看问题依据与建议。图中的完整度表示证据齐全程度。", questions: [["提示指向了哪个读数或哪一步计算？"], ["你准备改哪一项？用什么办法确认修改有效？"]], next: state.attempt ? ["修改后留下记录，再更新计算进行复查。", "/revision"] : ["先到计算页提交本次记录。", "/calculation"] },
-    revision: { instruction: "说明修改前后差别，并留下复查依据。", questions: [["这次具体改了哪个数字、单位或步骤？", "revision"], ["修改后的结果是多少？如何验证？", "finalResult"]], next: ["保存修改后，更新计算并再次诊断。", "/calculation"] },
-    history: { instruction: "按自己的记录编号查找，对比每一轮的输入、诊断与修改。", questions: [["修改前后，哪条证据或计算发生了变化？"], ["下次实验还需要检查什么？"]], next: ["需要继续时，选择对应记录的“继续实验”。", null] },
+    data: { instruction: "选择实验后，按表头保留原始读数与单位。记录代号会自动记住。", questions: plan.data.map(t => [t]), next: ["录入或导入数据后，继续写自己的计算。", "/calculation"] },
+    calculation: { instruction: "先写自己的结果与步骤，再展开核查观察、条件和参考。", questions: [["代入公式的变量是否已统一单位？", "formula"], ["哪些条件经过实际核实？未知项保留待确认。", "includeConsistency"]], next: ["填写计算与必要证据后，点击“查看反馈”。", null] },
+    diagnosis: { instruction: "按反馈找到需要修改的读数或计算；在本页记录修改和验证依据。", questions: [["提示具体指向哪个读数或步骤？"], ["改动后，用什么办法确认结果可靠？", "revision"]], next: state.attempt ? ["更新计算后再次检查，也可在本页展开记录修改。", "/calculation"] : ["先填写自己的计算，再查看反馈。", "/calculation"] },
+    history: { instruction: "查找自己的记录，对比每一轮的输入、反馈与修正。", questions: [["修改前后，哪条证据或计算发生了变化？"], ["下次实验还需要检查什么？"]], next: ["需要继续时，打开对应的实验记录。", null] },
   }[page];
 }
 function refreshLearningGuides() {
@@ -107,7 +99,7 @@ function refreshLearningGuides() {
     link.querySelector("span").textContent = filled ? "✓" : String(i + 1).padStart(2, "0");
     let label = link.querySelector(".step-recorded");
     if (!label) { label = node("small", "", "step-recorded"); link.append(label); }
-    label.textContent = filled ? (i === 4 ? "已生成" : "已填写") : "";
+    label.textContent = filled ? (i === 2 ? "已生成" : "已填写") : "";
   }
   $("rcInputPanel").hidden = $("experimentId").value !== "rc_time_constant";
   $("pendulumInputPanel").hidden = $("experimentId").value !== "simple_pendulum";
@@ -134,7 +126,7 @@ function buildSpecialData() {
   const holder = node("section", null, "extended-data"); holder.id = "extendedDataPanel"; holder.hidden = true;
   const origin = node("input"); origin.type = "hidden"; origin.id = "specialInputOrigin"; holder.append(origin);
   const rc = node("div"); rc.id = "rcInputPanel";
-  rc.append(node("h3", "RC 充电读数"), node("p", "适用于充电过程。以充电开始为 0 ms，按时间顺序填写电容两端电压；终值须高于初始电压。", "hint"));
+  rc.append(node("h2", "RC 充电读数", "input-section-heading"), node("p", "适用于充电过程。以充电开始为 0 ms，按时间顺序填写电容两端电压；终值须高于初始电压。", "hint"));
   const rg = node("div", null, "grid-2");
   learningField(rg, "rcTimes", "时间（ms，逗号分隔）", "例如：0, 5, 10, 15, 20");
   learningField(rg, "rcVoltage", "电容电压（V，逗号分隔）", "例如：0, 1.967, 3.161, 3.884, 4.323");
@@ -147,7 +139,7 @@ function buildSpecialData() {
   learningButton(ra, "填入示例读数", () => { for (const [id, value] of Object.entries({ rcTimes: "0, 5, 10, 15, 20", rcVoltage: "0, 1.967, 3.161, 3.884, 4.323", rcResistance: "10", rcCapacitance: "1", rcFinalVoltage: "5" })) $(id).value = value; $("specialInputOrigin").value = "synthetic-example"; showSpecialStatus("示例已填入。点击“写入数据并绘图”体验；这些是合成演示读数。"); saveDraft(); }, "plain");
   rc.append(ra);
   const pend = node("div"); pend.id = "pendulumInputPanel";
-  pend.append(node("h3", "单摆重复计时"), node("p", "记录每次 N 个完整周期的总时间。摆长从悬点量到摆球质心；此处换算与作图不会替你核实摆角或释放方式。", "hint"));
+  pend.append(node("h2", "单摆重复计时", "input-section-heading"), node("p", "记录每次 N 个完整周期的总时间。摆长从悬点量到摆球质心；此处换算与作图不会替你核实摆角或释放方式。", "hint"));
   const pg = node("div", null, "grid-2");
   learningField(pg, "pendulumLength", "摆长（cm）", "例如：100", { type: "number" });
   learningField(pg, "pendulumCount", "每次计时的完整周期数", "例如：10", { type: "number" });
@@ -280,11 +272,11 @@ window.renderLearningDiagnosis = function(data, payload) {
   const assessment = data.evidence_assessment;
   const holder = node("section", null, "diagnosis-visual"); holder.setAttribute("aria-label", "证据与计算概览");
   const header = node("div", null, "visual-heading");
-  header.append(node("h4", "先看本轮记录"), node("span", `证据完整度 ${percent(assessment.completeness_score)}`));
+  header.append(node("h3", "先看本轮记录"), node("span", `证据完整度 ${percent(assessment.completeness_score)}`));
   const meter = node("div", null, "evidence-meter"); meter.setAttribute("role", "meter"); meter.setAttribute("aria-label", "证据完整度"); meter.setAttribute("aria-valuemin", "0"); meter.setAttribute("aria-valuemax", "100"); meter.setAttribute("aria-valuenow", Math.round(assessment.completeness_score * 100));
   const fill = node("span"); fill.style.width = `${Math.max(0, Math.min(100, assessment.completeness_score * 100))}%`; meter.append(fill);
   const sources = node("div", null, "diagnosis-sources");
-  for (const [source, title, path] of [["anomaly_model", "观察描述", "/observations"], ["consistency_checks", "条件核查", "/checks"], ["mathematical_judgement", "计算过程", "/calculation"]]) {
+  for (const [source, title, path] of [["anomaly_model", "观察描述", "/calculation#observationDetails"], ["consistency_checks", "条件核查", "/calculation#conditionDetails"], ["mathematical_judgement", "计算过程", "/calculation"]]) {
     const ready = assessment.ready_sources.includes(source);
     const item = learningLink(`${ready ? "✓" : "○"} ${title} · ${ready ? "可用于判断" : "需要补充"}`, path); item.className = ready ? "ready" : "pending"; sources.append(item);
   }
@@ -292,7 +284,7 @@ window.renderLearningDiagnosis = function(data, payload) {
   const math = payload?.mathematics, reference = assessment.computed_math_result ?? math?.reference_result;
   const recomputed = assessment.computed_math_result != null;
   if (math?.student_result != null && reference != null && Number.isFinite(math.student_result) && Number.isFinite(reference)) {
-    const comparison = node("div", null, "math-comparison"); comparison.append(node("h4", recomputed ? "自己的结果与独立复算" : "自己的结果与本轮参考"));
+    const comparison = node("div", null, "math-comparison"); comparison.append(node("h3", recomputed ? "自己的结果与独立复算" : "自己的结果与本轮参考"));
     const max = Math.max(Math.abs(math.student_result), Math.abs(reference), Number.MIN_VALUE);
     for (const [label, value, color] of [["你的结果", math.student_result, "student-bar"], [recomputed ? "独立复算" : "本轮参考", reference, "reference-bar"]]) {
       const row = node("div", null, "comparison-row"); row.append(node("span", label), node("strong", `${fmtLearning(value)} ${math.unit || ""}`));
@@ -349,7 +341,12 @@ function renderStudyNotes(plan) {
       const doc = studyDocuments.find(d => d.document_id === id); if (!doc) continue;
       const article = node("article"); article.append(node("strong", doc.title), node("p", doc.principles[0]), node("small", `想一想：${doc.check_questions[0]}`));
       const a = learningLink("阅读完整条目 →", "/library");
-      a.addEventListener("click", () => { $("knowledgeQuery").value = doc.title; $("knowledgeExperiment").value = doc.experiment_id; action("正在查找知识…", browseKnowledge); });
+      a.addEventListener("click", event => {
+        event.preventDefault();
+        if(state.busy)return;
+        $("knowledgeQuery").value=doc.title;$("knowledgeExperiment").value=doc.experiment_id;
+        goPage("/library");action("正在查找知识…",browseKnowledge);
+      });
       article.append(a); holder.append(article);
     }
   }
@@ -370,11 +367,11 @@ function buildLearningViews() {
   const summary = node("div", null, "learning-stats"); summary.id = "measurementSummary"; summary.hidden = true;
   document.querySelector('.advanced-data').before(summary, $("materialCharts"));
   const example = node("p", "", "calculation-example"); example.id = "calculationExample";
-  document.querySelector('[data-view="calculation"] .evidence-group').before(example);
+  $("calculationReference").append(example);
   for (const [id, text] of Object.entries({ studentResult: "填写你自己算出的结果；自动分析的数值留在“参考结果”中。", studentSteps: "建议每行一步：单位换算 → 代入公式 → 运算结果 → 合理性检查。", observedFeatures: "写具体读数、图线形状或变化；暂时不确定原因，也可以如实记录。", anomalyConfidence: "0 表示没有把握，1 表示非常确定；这里不是系统诊断的准确率。" })) {
     const h = node("p", text, "hint"); h.id = `${id}-learningHint`; $(id).after(h); $(id).setAttribute("aria-describedby", [$(id).getAttribute("aria-describedby"), h.id].filter(Boolean).join(" "));
   }
-  const checks = node("div", null, "check-suggestions"); checks.append(node("h4", "建议核对的条件"));
+  const checks = node("div", null, "check-suggestions"); checks.append(node("h2", "建议核对的条件", "input-section-heading"));
   const cl = node("ul"); cl.id = "learningCheckSuggestions"; checks.append(cl, node("p", "只填写你实际检查过的结论；尚未核实可保留待确认。", "hint"));
   learningButton(checks, "添加这些核查项（待确认）", () => {
     $("includeConsistency").checked = true;
@@ -382,8 +379,8 @@ function buildLearningViews() {
     for (const name of plan.checks) if (![...$("checkRows").children].some(r => fieldValue(r, "name").value === name)) addCheck({ name, passed: null });
     sourceVisibility(); refreshLearningGuides(); saveDraft();
   });
-  $("consistencyFields").before(checks);
-  for (const page of ["data", "review", "calculation"]) {
+  $("conditionDetails").append(checks);
+  for (const page of ["data", "calculation"]) {
     const notes = node("details", null, "guide-study"); notes.append(node("summary", "遇到疑问？翻看本实验的知识提示"), node("div", null, "guide-study-notes"));
     document.querySelector(`[data-view="${page}"] .page-actions`).before(notes);
   }

@@ -25,7 +25,7 @@
   const root = make("div", null, "lab-tutor");
   root.id = "labTutor";
   // Static markup only. Every student/model string is inserted with textContent below.
-  root.innerHTML = `<button type="button" id="tutorToggle" class="tutor-toggle" aria-expanded="false" aria-controls="tutorPanel"><span aria-hidden="true">?</span> 问实验助教</button>
+  root.innerHTML = `<div class="tutor-dock"><button type="button" id="tutorToggle" class="tutor-toggle" aria-expanded="false" aria-controls="tutorPanel"><span aria-hidden="true">?</span> 问实验助教</button></div>
     <aside id="tutorPanel" class="tutor-panel" role="dialog" aria-labelledby="tutorHeading" aria-describedby="tutorContext" hidden>
       <header class="tutor-header"><h2 id="tutorHeading">一起检查这一步。</h2><button type="button" id="tutorClose" class="tutor-close" aria-label="关闭实验助教">×</button></header>
       <div id="tutorBody" class="tutor-body" tabindex="0" aria-label="实验背景、对话与助教设置">
@@ -69,6 +69,17 @@
   drawerViewport.addEventListener("change", syncPanelViewport);
   window.visualViewport?.addEventListener("resize", syncPanelViewport);
   window.visualViewport?.addEventListener("scroll", syncPanelViewport);
+  // Keep focused working controls above the reserved mobile help bar.
+  document.addEventListener("focusin", event => {
+    if(!drawerViewport.matches||!panel.hidden||root.contains(event.target))return;
+    const target=event.target;
+    if(!target.matches("input,select,textarea,button,a[href],summary"))return;
+    requestAnimationFrame(()=>{
+      const bottom=target.getBoundingClientRect().bottom;
+      const dockTop=root.querySelector(".tutor-dock").getBoundingClientRect().top;
+      if(bottom>dockTop-12)window.scrollBy({top:bottom-dockTop+12,behavior:"auto"});
+    });
+  });
   // Capture the actual opener before lesson handlers dispatch their question event.
   document.addEventListener("click", event => {
     const trigger = event.target?.closest?.('button,a[href],input,select,textarea,[tabindex]');

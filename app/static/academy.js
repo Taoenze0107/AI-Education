@@ -214,7 +214,7 @@
   const make = (tag, text, cls) => { const el = document.createElement(tag); if (text != null) el.textContent = text; if (cls) el.className = cls; return el; };
   const button = (text, callback, cls = "academy-button") => { const el = make("button", text, cls); el.type = "button"; el.addEventListener("click", callback); return el; };
   const number = (value, precision = 3) => Number(value.toPrecision(precision)).toLocaleString("zh-CN", {maximumSignificantDigits: precision});
-  const supportedPages = new Set(["experiment", "topic", "data", "review", "observations", "checks", "calculation", "diagnosis", "revision"]);
+  const supportedPages = new Set(["topic", "data", "calculation", "diagnosis"]);
   const records = new Map();
   let activeId = "", activePage = "", root = null, frame = null, generation = 0, observer, focusedLesson = "", lastAnimationTime = null;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -317,7 +317,7 @@
       const note = make("div"); note.append(make("strong", "03 / 回到自己的实验"), make("p", "用真实读数检验模型，记录实际条件与偏差。仿真不能代替测量。"));
       continueArea.append(note, button("去记录实测 ↓", () => {
         if (!get("studentId")?.value.trim()) {
-          window.goPage?.("/experiment"); const identity = get("studentId");
+          window.goPage?.("/data#recordSettings"); const identity = get("studentId");
           identity?.focus(); identity?.scrollIntoView({block: "center", behavior: "auto"}); return;
         }
         const target = document.querySelector('[data-view="data"] > .card');

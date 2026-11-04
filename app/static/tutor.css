@@ -79,8 +79,12 @@
 .tutor-settings .tutor-auto-option{flex-wrap:wrap}
 .tutor-settings .tutor-auto-option>span{min-width:150px}
 @media(max-width:600px),(max-height:480px){
+ html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
  html.tutor-drawer-open{overflow:hidden}
- .tutor-toggle{right:16px;bottom:16px;padding:10px 14px;font-size:13px}
+ .tutor-dock{position:fixed;inset:auto 0 0;z-index:80;display:flex;justify-content:flex-end;align-items:center;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:#fffdf8;border-top:1px solid #c5c6bd}
+ .tutor-toggle{position:static;padding:10px 14px;font-size:13px;min-height:44px;box-shadow:none}
+ .lab-tutor:has(.tutor-panel:not([hidden])) .tutor-dock{visibility:hidden}
  .tutor-panel{right:8px;left:8px;top:calc(var(--tutor-viewport-top,0px) + 8px);bottom:auto;width:auto;height:calc(var(--tutor-viewport-height,100dvh) - 16px);max-height:none}
  .tutor-header{padding:8px 12px;gap:8px}
  .tutor-header h2{font-size:21px}
