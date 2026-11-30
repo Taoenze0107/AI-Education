@@ -1943,12 +1943,20 @@ async function browseKnowledge() {
     results.setAttribute("aria-busy", "false");
   }
 }
+function syncApiDocsLinks(enabled) {
+  for (const id of ["apiDocsHint", "apiDocsHelp"]) {
+    const element = $(id);
+    if (element) element.hidden = !enabled;
+  }
+}
 async function refreshHealth() {
   try {
     const health = await request("/api/v1/health");
     $("healthBadge").textContent = "服务正常";
     $("serviceDetails").replaceChildren(node("p", "连接正常，可以继续填写和查看实验记录。"));
+    syncApiDocsLinks(health.api_docs_enabled === true);
   } catch (error) {
+    syncApiDocsLinks(false);
     $("healthBadge").textContent = "服务未连接";
     $("serviceDetails").replaceChildren(
       node("p", "无法连接服务。请运行项目启动器，再刷新服务状态。"),

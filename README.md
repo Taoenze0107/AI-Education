@@ -41,14 +41,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8002
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-打开 http://127.0.0.1:8002/；班级空间位于 `/classroom`。创建教师账号后建立班级，再邀请学生使用各自的学生账号加入。
+打开 http://127.0.0.1:8000/；班级空间位于 `/classroom`。创建教师账号后建立班级，再邀请学生使用各自的学生账号加入。
 
-Windows 可使用项目内的 `start.cmd`；macOS 提供启动脚本。不同启动脚本的默认端口可能为 8000，请以实际输出地址为准。
+`start.sh`、`start.cmd` 和 macOS 启动器的默认端口也是 8000。端口被占用时，可先设置 `TUTOR_PORT` 再启动，例如 `TUTOR_PORT=8001 sh start.sh`。
 
-默认不启用外部大模型。需要使用时，在本机或托管平台设置 `OPENAI_API_KEY` 与 `ENABLE_LLM=true`，不要将真实密钥提交到仓库。
+默认不启用外部大模型。需要使用时，在本机或托管平台设置 `OPENAI_API_KEY` 与 `ENABLE_LLM=true`，不要将真实密钥提交到仓库。未设置 `ENABLE_LLM` 时视为关闭。
+
+在自己的电脑上可以直接注册教师账号。公开部署必须设置 `REQUIRE_TEACHER_INVITE=true`，并单独设置只有管理者知道的 `TEACHER_INVITE_CODE`。学生加入班级仍使用老师生成的 8 位班级邀请码，与教师注册码不是同一个码。不要把真实教师注册码写进仓库。
+
+本机默认提供 `/docs`、`/redoc` 和 `/openapi.json`。公开部署请设置 `ENABLE_API_DOCS=false`；Dockerfile 与 `render.yaml` 已经默认关闭。
+
+`POST /api/v1/knowledge/reload` 会重新读取服务器上的知识库文件，只有已登录的教师账号可以调用。
 
 ## 数据和配置
 
@@ -76,6 +82,17 @@ node tests/task_integrity_state.cjs
 
 ## 部署
 
-这是包含 Python 后端的应用。部署时运行 `uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`，配置 HTTPS、持久数据库目录和数据库备份。GitHub 用于保存与更新源码；在 Render 中部署时保留现有环境变量和持久数据库配置。源码包更新不会自动修改托管服务配置。
+这是包含 Python 后端的应用。部署时运行 `uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`，配置 HTTPS、持久数据库目录和数据库备份。GitHub 用于保存与更新源码；在 Render 中部署时保留现有环境变量和持久数据库配置，并补上下面列出的新变量。源码包更新不会自动修改托管服务配置。
+
+公开部署需要在 Render 的 Environment 中设置：
+
+| 变量 | 建议 |
+| --- | --- |
+| `REQUIRE_TEACHER_INVITE` | `true` |
+| `TEACHER_INVITE_CODE` | 自定一串只有管理者知道的注册码，不要提交到 GitHub |
+| `ENABLE_API_DOCS` | `false` |
+| `ENABLE_LLM` | 继续保持 `false`，除非准备好了密钥 |
+
+Docker 镜像会带上 `app/data`、`models/`、`standards/` 和 `anomaly_module/models/`，异常检测才能读到模型与实验标准。
 
 仓库不包含真实学生记录、账号数据库、登录 Cookie 或本机 API 密钥。

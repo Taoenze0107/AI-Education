@@ -210,7 +210,18 @@ def test_knowledge_browse_filter_reload_and_invalid_reload_preserves_data(tmp_pa
     }
     replacement.write_text(json.dumps([new_document]), encoding="utf-8")
     client.app.state.knowledge_base.path = replacement
-    assert client.post("/api/v1/knowledge/reload").json() == {"status": "ok", "document_count": 1}
+    assert client.post("/api/v1/knowledge/reload").status_code == 401
+    student = client.post("/api/v1/classroom/register", json={
+        "username": "reload-student", "name": "重载学生", "role": "student", "password": "Reload-Test-2026!",
+    })
+    assert student.status_code == 201
+    assert client.post("/api/v1/knowledge/reload").status_code == 403
+    teacher = TestClient(client.app)
+    registered = teacher.post("/api/v1/classroom/register", json={
+        "username": "reload-teacher", "name": "重载老师", "role": "teacher", "password": "Reload-Test-2026!",
+    })
+    assert registered.status_code == 201
+    assert teacher.post("/api/v1/knowledge/reload").json() == {"status": "ok", "document_count": 1}
     expected_document = {**new_document, "check_questions": [], "sources": []}
     assert client.get("/api/v1/knowledge/documents").json() == [expected_document]
     assert client.get("/api/v1/health").json()["knowledge_documents"] == 1
@@ -219,7 +230,7 @@ def test_knowledge_browse_filter_reload_and_invalid_reload_preserves_data(tmp_pa
     for invalid in ("{bad json", '{"not": "an array"}', '[{"document_id": "incomplete"}]',
                     json.dumps([new_document, new_document])):
         replacement.write_text(invalid, encoding="utf-8")
-        assert client.post("/api/v1/knowledge/reload").status_code == 422
+        assert teacher.post("/api/v1/knowledge/reload").status_code == 422
         assert client.get("/api/v1/knowledge/documents").json() == [expected_document]
         assert client.get("/api/v1/knowledge/search", params={"q": "unique-search-keyword"}).json()[0]["document_id"] == "new-experiment"
 
@@ -243,7 +254,34 @@ def test_static_page_assets_and_existing_api_docs_are_accessible(tmp_path: Path)
     assert "CSV 或 Excel 实验表" in home.text
     assert "fullMaterialAnalysisButton" in home.text
     assert client.get("/docs").status_code == 200
+    assert client.get("/redoc").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+    assert client.get("/api/v1/health").json()["api_docs_enabled"] is True
+    page = client.get("/help").text
+    assert 'id="apiDocsHint" hidden' in page
+    assert 'id="apiDocsHelp" class="hint" hidden' in page
+    assert page.count('href="/docs"') == 2
+    from app import __version__
+    assert client.app.version == __version__
+
+
+def test_api_docs_are_hidden_when_disabled(tmp_path: Path) -> None:
+    settings = Settings(
+        database_path=tmp_path / "docs.db",
+        knowledge_base_path=PROJECT_ROOT / "app" / "data" / "knowledge_base.json",
+        enable_llm=False,
+        enable_api_docs=False,
+    )
+    client = TestClient(create_app(settings))
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.json()["api_docs_enabled"] is False
+    page = client.get("/help").text
+    assert 'id="apiDocsHint" hidden' in page
+    assert 'id="apiDocsHelp" class="hint" hidden' in page
+    assert client.get("/").status_code == 200
 
 
 @pytest.mark.parametrize("field", ["student_id", "experiment_id"])

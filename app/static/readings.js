@@ -55,6 +55,27 @@
     if (result.some(record => record.length > MAX_COLUMNS)) return { error: "一次最多粘贴 64 列；请只复制需要的读数列。" };
     return { records: result };
   }
+  // Shift a plain decimal three places so 0.004 A becomes 4 mA without binary noise.
+  function scaleAmperesToMilliamperes(value) {
+    const text = string(value).trim();
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return string(value);
+    const numericValue = Number(text);
+    if (!Number.isFinite(numericValue)) return string(value);
+    if (/e/i.test(text)) {
+      const scaled = numericValue * 1000;
+      return Number.isFinite(scaled) ? String(Number(scaled.toPrecision(12))) : string(value);
+    }
+    const negative = text.startsWith("-") && numericValue !== 0;
+    const unsigned = text.replace(/^[+-]/, "");
+    const pieces = unsigned.split(".");
+    const whole = pieces[0] === "" ? "0" : pieces[0];
+    const fraction = pieces[1] || "";
+    const digits = `${whole}${fraction.padEnd(3, "0")}`;
+    const wholeEnd = whole.length + 3;
+    const nextWhole = digits.slice(0, wholeEnd).replace(/^0+(?=\d)/, "") || "0";
+    const nextFraction = digits.slice(wholeEnd).replace(/0+$/, "");
+    return `${negative ? "-" : ""}${nextWhole}${nextFraction ? `.${nextFraction}` : ""}`;
+  }
   function headerRole(value) {
     const label = string(value).normalize("NFKC").toLowerCase().replace(/\s/g, "");
     const voltage = /电压|voltage/.test(label) || /^(u|v)(?:[(/_]|$)/.test(label) || /^(mv|kv)$/.test(label);
@@ -62,8 +83,10 @@
     if (!voltage && !current) return null;
     const role = voltage ? "voltage" : "current";
     const unit = label.replace(/voltage|current|电压|电流|数据|读数/g, "").replace(/^[uvi](?=[(/_]|$)/, "").replace(/[()\[\]{}_/:·]/g, "").replace(/伏特|伏/g, "v").replace(/毫安培|毫安/g, "ma").replace(/安培|安/g, "a");
-    const expected = role === "voltage" ? "v" : "ma";
-    return { role, wrongUnit: unit !== "" && unit !== expected };
+    // File import accepts A and stores mA. Paste follows that, and still rejects other units.
+    const ampere = role === "current" && unit === "a";
+    const expected = role === "voltage" ? "v" : (ampere ? "a" : "ma");
+    return { role, wrongUnit: unit !== "" && unit !== expected, scale: ampere ? 1000 : 1 };
   }
   function parseClipboard(input, options = {}) {
     const text = string(input).replace(/^\uFEFF/, "");
@@ -83,7 +106,7 @@
       const currentHeaders = roles.map((role, index) => role?.role === "current" ? index : -1).filter(index => index >= 0);
       if (voltageHeaders.length !== 1 || currentHeaders.length !== 1) return fail("表头应各有一列电压和电流；请检查后重新粘贴。");
       voltageColumn = voltageHeaders[0]; currentColumn = currentHeaders[0];
-      if (roles[voltageColumn].wrongUnit || roles[currentColumn].wrongUnit) return fail("本表使用电压 V、电流 mA。请先核对并换算表格单位，再重新粘贴。");
+      if (roles[voltageColumn].wrongUnit || roles[currentColumn].wrongUnit) return fail("本表使用电压 V、电流 mA。电流若以 A 为单位会自动换算为 mA；其他单位请先换算后再粘贴。");
       data = records.slice(1);
     } else if (options.singleColumn && records.every(record => record.length === 1)) {
       if (records.length > MAX_ROWS) return fail("一次最多粘贴 500 行；请拆分表格后重试。");
@@ -93,7 +116,14 @@
     }
     if (!data.length || !data.some(record => record.some(value => value !== ""))) return fail("表头下还没有读数，请连同数据一起复制。");
     if (data.length > MAX_ROWS) return fail("一次最多粘贴 500 行；请拆分表格后重试。");
-    return { rows: data.map(record => ({ voltage: record[voltageColumn] ?? "", current: record[currentColumn] ?? "" })), errors: [], hasHeader };
+    const currentScale = hasHeader && roles[currentColumn]?.scale === 1000 ? 1000 : 1;
+    return {
+      rows: data.map(record => ({
+        voltage: record[voltageColumn] ?? "",
+        current: currentScale === 1000 ? scaleAmperesToMilliamperes(record[currentColumn] ?? "") : (record[currentColumn] ?? ""),
+      })),
+      errors: [], hasHeader, currentScale,
+    };
   }
   function validateRows(input, { minimum = 2 } = {}) {
     const voltage = [], current = [], errors = [];
@@ -240,7 +270,7 @@
         for (const column of ["voltage", "current"]) if (own(value, column)) rows[index][column] = value[column];
       });
     }
-    renderRows(); changed(`已粘贴 ${parsed.rows.length} 行读数。${parsed.hasHeader ? `表头已识别，原表已替换。${replacementBackup ? "可撤销替换。" : ""}` : "请核对每行的电压与电流。"}`);
+    renderRows(); changed(`已粘贴 ${parsed.rows.length} 行读数。${parsed.currentScale === 1000 ? "电流已从 A 换算为 mA。" : ""}${parsed.hasHeader ? `表头已识别，原表已替换。${replacementBackup ? "可撤销替换。" : ""}` : "请核对每行的电压与电流。"}`);
     byId(fieldId(rows[parsed.hasHeader ? 0 : rowIndex], input.dataset.readingColumn))?.focus();
   }
   function mount() {

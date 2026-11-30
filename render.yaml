@@ -9,8 +9,14 @@ services:
     envVars:
       - key: ENABLE_LLM
         value: "false"
+      - key: ENABLE_API_DOCS
+        value: "false"
       - key: ENABLE_TUTOR
         value: "false"
+      - key: REQUIRE_TEACHER_INVITE
+        value: "true"
+      - key: TEACHER_INVITE_CODE
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL

@@ -36,11 +36,23 @@ assert.deepEqual(aligned.errors.map(error => error.field), ["reading-r2-voltage"
 assert.match(aligned.errors[0].message, /第 2 行/);
 assert.match(aligned.errors[1].message, /第 4 行/);
 
-for (const text of ["电压（mV）,电流（mA）\n1000,4", "voltage_V,current_A\n1,.004", "V,A\n1,.004", "voltage_kV,current_mA\n1,4"]) {
+for (const text of ["电压（mV）,电流（mA）\n1000,4", "voltage_kV,current_mA\n1,4", "电压（V）,电流（μA）\n1,4000", "电压（V）,电流（kA）\n1,0.001"]) {
   const result = parse(text);
-  assert.equal(result.rows.length, 0);
+  assert.equal(result.rows.length, 0, text);
   assert.match(result.errors[0].message, /单位/);
 }
+const ampereHeaders = ["电流（A）", "电流(A)", "电流 / A", "current_A", "i_a", "电流_A", "A"];
+for (const header of ampereHeaders) {
+  const converted = parse(`电压（V）,${header}\n1,0.004\n2,\n3,0.012\n`);
+  assert.equal(converted.errors.length, 0, header);
+  assert.equal(converted.currentScale, 1000, header);
+  assert.deepEqual(converted.rows, [{ voltage: "1", current: "4" }, { voltage: "2", current: "" }, { voltage: "3", current: "12" }], header);
+}
+assert.deepEqual(parse("voltage_V,current_A\n1,.004\n2,1.230000001").rows, [{ voltage: "1", current: "4" }, { voltage: "2", current: "1230.000001" }]);
+assert.deepEqual(parse("V,A\n1,1e-3\n2,-0.008").rows, [{ voltage: "1", current: "1" }, { voltage: "2", current: "-8" }]);
+assert.deepEqual(parse("电压（V）,电流（A）\n1,abc").rows, [{ voltage: "1", current: "abc" }]);
+assert.deepEqual(parse("电压,电流\n1,4").rows, [{ voltage: "1", current: "4" }]);
+assert.equal(parse("电压,电流\n1,4").currentScale, 1);
 assert.match(parse("电压（V）,备注\n1,正常").errors[0].message, /表头/);
 assert.match(parse("电压（V）,电流（mA）,current_mA\n1,4,4").errors[0].message, /表头/);
 assert.match(parse("1,4,extra\n2,8,extra").errors[0].message, /两列/);

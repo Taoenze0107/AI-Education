@@ -18,7 +18,7 @@ The launcher installs packages only inside the project's `.venv` folder. It crea
 3. Read the evidence assessment, next steps, and teaching hint. Expand “查看全部四级提示与完整解释” to access all four hint levels immediately. An incomplete-evidence example demonstrates requests for more information.
 4. Record the student's revision and its outcome. Then submit revised evidence if another diagnosis is needed.
 5. Open the saved sessions list to resume a session; leave the student filter blank to browse all sessions. Review its history and download its JSON record.
-6. Open the knowledge library to browse or search principles, data standards, and typical errors. If you edit the knowledge file, use Reload to read the updated file.
+6. Open the knowledge library to browse or search principles, data standards, and typical errors. Reloading the knowledge file from the server requires a signed-in teacher account.
 7. Use the help/status area for the service status and links to API documentation.
 
 For another experiment, open “使用其他实验” and enter its experiment ID.
@@ -46,4 +46,4 @@ Use a model available to your account that supports the app's structured respons
 - **Page will not open:** wait for the terminal's server startup message; use `http://`, confirm the port, and check that the terminal is still running. Do not open `app/static/index.html` directly as a file.
 - **Need a manual install:** use the commands in [README.md](README.md), which also covers Docker, API examples, knowledge-base editing, and tests.
 
-The supplied launch commands are for use on your own computer. This MVP has no user accounts or per-student access control.
+The supplied launch commands are for use on your own computer. Open `/classroom` to create a teacher or student account. On this computer, teacher registration stays open unless you set `TEACHER_INVITE_CODE` or `REQUIRE_TEACHER_INVITE=true`. A public deployment must set both. Students join a class with the 8-character code the teacher generates; that code is separate from the teacher registration code. Personal practice can start without an account, and that work stays with the current browser until you sign in.
