@@ -180,3 +180,14 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,text
 .university-resource-bar>p{font-size:12px}
 .step-recorded{font-size:11px}
 @media(max-width:620px){.page-view[data-view="experiment"] .page-heading{padding-bottom:6px;margin-bottom:10px}.step-recorded{font-size:11px}}
+
+/* The student's answer is the calculation page's starting point. */
+.calculation-work{min-width:0;margin-top:0}
+.calculation-work legend{font-size:20px}
+.calculation-work .grid-2{margin-top:8px}
+.formula-settings{margin-top:20px;border-top:1px solid var(--line);padding-top:10px}
+.formula-settings>summary{min-height:44px;align-content:center;font-size:15px}
+.formula-settings>.field{margin-top:16px}
+.calculation-card>.unit-tool{clear:both;margin-top:20px}
+.draft-status{max-width:38em;overflow-wrap:anywhere}
+@media(max-width:620px){.calculation-work legend{font-size:18px}.calculation-card{padding:18px 14px}}

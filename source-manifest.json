@@ -96,8 +96,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 2949,
-    "sha256": "ec9a0d517412c1295a124f2bc731dd8906f2743b4d054101c7307e8c885e1822"
+    "bytes": 5363,
+    "sha256": "7e06c711a4b2948dca47f6010b3a9485b248a36b7897282b60ab593dac52b4f0"
   },
   {
     "path": "RENDER_DEPLOY.md",
@@ -160,6 +160,11 @@
     "sha256": "ebf5a69375cf3ce14adcb90ddc5ade8f71761e108fbbf76f1893fab79d2ab363"
   },
   {
+    "path": "app.js",
+    "bytes": 80931,
+    "sha256": "c423d9a09d34b22ab4ae5680db9b39ef0479a7d0ab0a117c4e62ffeb564ca800"
+  },
+  {
     "path": "app/__init__.py",
     "bytes": 81,
     "sha256": "f042c01e9a90b61a0d30b777386e69fdc08beb10ba41d9d48511dec069219628"
@@ -181,8 +186,8 @@
   },
   {
     "path": "app/anomaly_import.py",
-    "bytes": 13606,
-    "sha256": "15cd17966dec7b05570eb1e6f8f246a43e2c93725dc8df2368827914d1ee895e"
+    "bytes": 16098,
+    "sha256": "a74a93ae5e4d9d71359f8a327a337be20229c3188547166b90fb1cc39c5e6335"
   },
   {
     "path": "app/catalog_extension.py",
@@ -326,8 +331,8 @@
   },
   {
     "path": "app/static/academy.js",
-    "bytes": 162247,
-    "sha256": "fa30867d0e0c5c30f68b55796ecd74e999dd77297351ee1ad412f143b02cf805"
+    "bytes": 162194,
+    "sha256": "69c4e866208a78bd4af4be0cbd86406fd50a95ca3bc3d07228d57812d634fe21"
   },
   {
     "path": "app/static/account-sync.js",
@@ -336,8 +341,8 @@
   },
   {
     "path": "app/static/app.js",
-    "bytes": 79806,
-    "sha256": "55d2532c63754a8ba24c42f3dc92d7fe2d85d1b6379596088303856d6770430f"
+    "bytes": 85974,
+    "sha256": "06ccf30726ee471a5b9229db3a026c67f56baff1e732d0507f8b71c55c437912"
   },
   {
     "path": "app/static/catalog.css",
@@ -346,8 +351,8 @@
   },
   {
     "path": "app/static/catalog.js",
-    "bytes": 36358,
-    "sha256": "1256375270c33064f0c144928a08427f6c7d5fa83db6d5291de75198aec51cf0"
+    "bytes": 41161,
+    "sha256": "a7cd4cb8a6fa6191371d1db8f978a4a9e794fb75b5b72cbe040c3fa4cc51364d"
   },
   {
     "path": "app/static/classroom-links.js",
@@ -361,8 +366,8 @@
   },
   {
     "path": "app/static/classroom.html",
-    "bytes": 2872,
-    "sha256": "7931598cd6c284ef35fbd138ba2655bd8f96567712576a26af8122139322230e"
+    "bytes": 2869,
+    "sha256": "95f91b8ee368c75289796f4c7524b4996c2d03e588b19a227e68485d1d10c660"
   },
   {
     "path": "app/static/classroom.js",
@@ -371,8 +376,8 @@
   },
   {
     "path": "app/static/flow.js",
-    "bytes": 9526,
-    "sha256": "051191d63ad7f853b98ce719eaf93a37b5903a15ef574492b8b46aa395f2eaeb"
+    "bytes": 24816,
+    "sha256": "a5d0512c61dedb8f55eef464a65bbf3c967db747aa8ecd45c07ae2f875d34bc2"
   },
   {
     "path": "app/static/formula-catalog.js",
@@ -381,8 +386,8 @@
   },
   {
     "path": "app/static/guide.js",
-    "bytes": 36267,
-    "sha256": "b6f02d3f623a70988874e181029eb77f58cdf9883ffd7a9b1211b778b08d42ae"
+    "bytes": 34685,
+    "sha256": "3b94a74572ee65f9031923e38442695688db964cea54c9676b48cb64e42c8ca6"
   },
   {
     "path": "app/static/images/book-lightbulb.jpg",
@@ -401,8 +406,8 @@
   },
   {
     "path": "app/static/index.html",
-    "bytes": 41389,
-    "sha256": "981fe8a5619a9415db6b6038b9d0501c53ab91caff3f5e1949f9a46c5572184b"
+    "bytes": 40439,
+    "sha256": "b35af93a397f68e3fc456086d8dbddaed5e646ffcab021dffebead7b11f15abf"
   },
   {
     "path": "app/static/learning-math.js",
@@ -435,6 +440,16 @@
     "sha256": "298c8d5593ea5bed4805bf83649362ba2490f27c0722fdbfc8b313a28ffc2ff1"
   },
   {
+    "path": "app/static/readings.css",
+    "bytes": 5195,
+    "sha256": "ba2e9ae2ebc3401f78c6eb949dc88c4a7c416fd78e50149fd835e36b06cb7c30"
+  },
+  {
+    "path": "app/static/readings.js",
+    "bytes": 31395,
+    "sha256": "30038a323d6f21f25c35469dce8482239915601ee02df2610270686fc2d2e75c"
+  },
+  {
     "path": "app/static/render-fixes.css",
     "bytes": 3623,
     "sha256": "cb6a82534de62e211a2cdd244157d4d66317e82706c22493685a805f4496e51e"
@@ -446,18 +461,18 @@
   },
   {
     "path": "app/static/task-first.css",
-    "bytes": 8344,
-    "sha256": "5dbbc88c30a89193d051ddb444f3ca8d1550bdc956c87270008b598cad46d049"
+    "bytes": 13087,
+    "sha256": "9fd2655974d57be47a69e83602f8bd288b14b883f3fa3a776d5cce5164c0fc4a"
   },
   {
     "path": "app/static/tutor.css",
-    "bytes": 10260,
-    "sha256": "0c8b3f07f137b67c4b8e34b0be8d0b59686bf12296f9fc9f7faebf478f1b42d7"
+    "bytes": 10722,
+    "sha256": "1badd3eaa96d3949276bdcd4a93e0c17a1ef4e770cb4595c6d778ed574fd8380"
   },
   {
     "path": "app/static/tutor.js",
-    "bytes": 34834,
-    "sha256": "416552ce32f5431346be4576ad1762dc8101dda4740e91821ee67e5e08367042"
+    "bytes": 36960,
+    "sha256": "5c6cec5f6c6ed29fd50e0e47a08e657d0b0f64809f09a425e1e39c16fb9b7fe5"
   },
   {
     "path": "app/static/university-classroom.css",
@@ -820,6 +835,16 @@
     "sha256": "0d7087958aa9fcf99c46a408b1290533450965935ae43d1b3a52360983a89b6a"
   },
   {
+    "path": "catalog.js",
+    "bytes": 39555,
+    "sha256": "650dcbeea032a1f52e2eae81554f8a38fd0a29ea8425720f33b4e31d09dc12e6"
+  },
+  {
+    "path": "classroom.html",
+    "bytes": 2875,
+    "sha256": "92e7d10ed323b0d3d7fd002a155168aeb8273a7a7a5e0ba8bad3697d376a0f45"
+  },
+  {
     "path": "eval_data/make_normal_cases.py",
     "bytes": 4596,
     "sha256": "8cc0aeb60ec08a92d48c76d67a6bd6f9f2612dc48e1c8307da567194b75bb02c"
@@ -848,6 +873,21 @@
     "path": "examples/sufficient_calculation_error.json",
     "bytes": 1222,
     "sha256": "a9f8c4320d9d124b2c202bfb8f39292192a39af93848c29af48eec5bfe6dabbf"
+  },
+  {
+    "path": "flow.js",
+    "bytes": 10115,
+    "sha256": "40ccdbd1f25ad6590f56ae25ccbd91db47b7bbbfeb803dc61497737d683695a0"
+  },
+  {
+    "path": "guide.js",
+    "bytes": 36400,
+    "sha256": "551093eb0406c638435ff4aa3d14d0a0395fa4c8b99d0f973f4c55bcd8560c7a"
+  },
+  {
+    "path": "index.html",
+    "bytes": 43434,
+    "sha256": "134e9c4dbfd55cce2ad1d29b3f5881c6e8a6538bc4444d2ae39d3eeee7e8af22"
   },
   {
     "path": "models/anomaly_classifier.pkl",
@@ -898,6 +938,11 @@
     "path": "start.sh",
     "bytes": 1471,
     "sha256": "a168211773b27ff5c8cf97c26f4cbe275d3c2fd0847bfd9878e457a93f013be8"
+  },
+  {
+    "path": "task-first.css",
+    "bytes": 9773,
+    "sha256": "ff848584be51eaf6ff237d9661f783139d4ae12d213e2e27b76fab3d9671b11d"
   },
   {
     "path": "test_cases_filled.csv",
@@ -965,9 +1010,24 @@
     "sha256": "eb92d259bd4a5d70f2990ed770aa236370ba6c3e207e797279e7ee9af487cbfd"
   },
   {
+    "path": "tests/experiment_drafts_state.cjs",
+    "bytes": 18411,
+    "sha256": "07e5cdc321b8334597c331bc32a204cfa1442138e3791159bc684ee6055c7bef"
+  },
+  {
+    "path": "tests/paired_readings_state.cjs",
+    "bytes": 12267,
+    "sha256": "b0eae04d0b1c80c20342928d2fc2f251578ffad52d849f372b877d35385ef705"
+  },
+  {
     "path": "tests/session_input_state.cjs",
-    "bytes": 15429,
-    "sha256": "3c7df7805f148fe7ec50fecac4776c1b98596363b5ae5fdf7ea7cf737815cebe"
+    "bytes": 15465,
+    "sha256": "771f47750d302c8dbcfb7014051d23201865934c51925f5095190a9be68cc6d4"
+  },
+  {
+    "path": "tests/task_integrity_state.cjs",
+    "bytes": 12867,
+    "sha256": "2e9becf00c7efc4dd0be47e0939355eb01f73f14d7008708c745058aa96d5d5e"
   },
   {
     "path": "tests/test_anomaly.py",
@@ -976,8 +1036,8 @@
   },
   {
     "path": "tests/test_api.py",
-    "bytes": 13685,
-    "sha256": "31fd10daa3db2a8d99a78ed0f420dd820a908f80c720054023b1132e3821d045"
+    "bytes": 13784,
+    "sha256": "78c14b566f621f22c33f3ca404af0a4d6a404d7d923ea46634e4445fa4e006d2"
   },
   {
     "path": "tests/test_catalog_expansion_20261011.py",
@@ -1051,8 +1111,13 @@
   },
   {
     "path": "tests/test_page_navigation.py",
-    "bytes": 1791,
-    "sha256": "def40b1356c1afdab683c18f9584fa404cb66a02f4a352682a2781fb5418a261"
+    "bytes": 1977,
+    "sha256": "20539e77ed65c04872b59688a0209fbaf471f5326c0e9fd41d7cb96f535ca496"
+  },
+  {
+    "path": "tests/test_reading_import_headers.py",
+    "bytes": 7472,
+    "sha256": "47a18d9c1c749a3dad6971fc4d30747be684c60ff94ad12046cb924482eda50b"
   },
   {
     "path": "tests/test_stats.py",
@@ -1076,8 +1141,8 @@
   },
   {
     "path": "tests/validation_state.cjs",
-    "bytes": 6177,
-    "sha256": "e1b19ca1e7de9e8be1e3e7baca3cbb9e8c9a389a0db48687dc74b4beb3a9c2c8"
+    "bytes": 7252,
+    "sha256": "34bf80e0878f463963f61ba82140ee6b45a8215bec29b207e354b1dae7947f79"
   },
   {
     "path": "tools/build_textbook_catalog.py",
@@ -1118,6 +1183,16 @@
     "path": "tools/vendor_katex.py",
     "bytes": 2154,
     "sha256": "ad073ff9249eaf249b58ef9b1a7aeb699c479dfbaab975a81903412d6c46603b"
+  },
+  {
+    "path": "tutor.css",
+    "bytes": 10722,
+    "sha256": "1badd3eaa96d3949276bdcd4a93e0c17a1ef4e770cb4595c6d778ed574fd8380"
+  },
+  {
+    "path": "tutor.js",
+    "bytes": 35450,
+    "sha256": "74efe3a6899a403e7217ce5bd690003162d2ca74d5d8a92d56000d00c18078a4"
   },
   {
     "path": "verification/expansion_20261011.json",

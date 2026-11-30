@@ -51,7 +51,6 @@ function learningQuestion(text, field) {
     button.addEventListener("click", () => {
       let target = $(field);
       if (["observedFeatures", "anomalyConfidence"].includes(field) && !$("includeAnomaly").checked) target = $("includeAnomaly");
-      if (["formula", "studentSteps"].includes(field) && !$("includeMath").checked) target = $("includeMath");
       if (field === "addCheckButton" && !$("includeConsistency").checked) target = $("includeConsistency");
       if (target) focusElement(target);
     });
@@ -60,7 +59,14 @@ function learningQuestion(text, field) {
   return li;
 }
 function rawLearningValues() {
-  try { return readKeyValues("measurementRows", []); } catch (_) { return {}; }
+  try {
+    const raw = readKeyValues("measurementRows", []);
+    if ($("experimentId").value === "ohms_law" && window.LabReadings?.isDirty()) {
+      const staged = window.LabReadings.read({showErrors:false});
+      return {...raw, voltage_V:staged.voltage, current_mA:staged.current};
+    }
+    return raw;
+  } catch (_) { return {}; }
 }
 function namedLearningVariables() {
   return Object.fromEntries([...$("variableRows").children].filter(r => fieldValue(r, "key").value.trim() && fieldValue(r, "value").value.trim()).map(r => [fieldValue(r, "key").value.trim(), Number(fieldValue(r, "value").value)]));
@@ -328,7 +334,7 @@ function buildUnitTool() {
   for (const unit of ["mA", "kΩ", "μF", "nF", "ms", "cm"]) { const o = node("option", unit); o.value = unit; select.append(o); }
   f.append(l, select); g.append(f); box.append(g);
   const output = node("output", "输入数值后显示换算结果。", "conversion-output"); output.id = "conversionOutput"; output.htmlFor = "conversionValue conversionUnit"; output.setAttribute("aria-live", "polite"); box.append(output, node("p", "这是换算工具，不会覆盖实验读数。将换算后的数值与单位写进计算变量。", "hint"));
-  document.querySelector('[data-view="calculation"] > .card').prepend(box);
+  $("calculationWork").after(box);
   const update = () => { const value = $("conversionValue").value.trim(), result = value ? LabLearning.convert(Number(value), select.value) : null; output.textContent = result ? `${fmtLearning(Number(value))} ${select.value}  →  ${fmtLearning(result.value)} ${result.unit}` : "输入有效数值后显示换算结果。"; };
   g.addEventListener("input", update); g.addEventListener("change", update); window.refreshConversion = update;
 }
@@ -395,6 +401,7 @@ window.refreshLearning = function({ hydrate = false } = {}) {
   if (!learningBuilt) return;
   if (hydrate) hydrateSpecialInputs();
   refreshLearningGuides();
+  window.LabReadings?.refreshReference();
 };
 document.addEventListener("input", event => {
   if (!learningBuilt) return;
@@ -403,7 +410,8 @@ document.addEventListener("input", event => {
     showSpecialStatus("读数已修改，请点击“写入数据并绘图”更新原始记录。旧图已收起。");
   }
   refreshLearningGuides();
+  window.LabReadings?.refreshReference();
 });
-document.addEventListener("change", () => { if (learningBuilt) refreshLearningGuides(); });
+document.addEventListener("change", () => { if (learningBuilt) { refreshLearningGuides(); window.LabReadings?.refreshReference(); } });
 window.addEventListener("tutor-ready", () => { refreshLearningGuides(); restoreSpecialChart(); refreshConversion(); });
 buildLearningViews();

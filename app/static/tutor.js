@@ -360,8 +360,17 @@
         box.setAttribute("aria-label", "当前步骤的检查与问题");
       }
       const lesson = ctx.stage === "data" && (window.LabAcademyCourseList || []).some(course => course.experiment_id === ctx.experiment_id);
-      const anchor = document.querySelector(ctx.stage === "experiment" ? '[data-view="experiment"] > .card' : lesson ? '[data-view="data"] > .card' : `[data-view="${ctx.stage}"] .page-heading`);
+      const anchor = ctx.stage === "calculation"
+        ? document.querySelector('.calculation-card > .unit-tool') || document.querySelector('.calculation-card')
+        : document.querySelector(ctx.stage === "experiment" ? '[data-view="experiment"] > .card' : lesson ? '[data-view="data"] > .card' : `[data-view="${ctx.stage}"] .page-heading`);
       if (anchor && box.previousElementSibling !== anchor) anchor.after(box);
+      const fingerprint = JSON.stringify(ctx);
+      if (box.dataset.feedbackContext !== fingerprint && box.dataset.pendingContext !== fingerprint) {
+        // A previous experiment's success message must never label this draft.
+        box.replaceChildren(make("p", status ? "正在核对当前实验与步骤…" : "自动检查正在连接，仍可继续填写。", "tutor-check-pending"));
+        box.dataset.pendingContext = fingerprint;
+        box.setAttribute("aria-busy", String(!!status));
+      }
       scheduleFeedback();
     }
   }
@@ -377,10 +386,16 @@
         field = row?.querySelector('[data-role="value"]');
       }
     }
+    if (ctx.experiment_id === "ohms_law" && target.kind === "column" && ["voltage_V", "current_mA"].includes(target.key) && window.LabReadings) {
+      const rows = window.LabReadings.capture().rows;
+      const occupied = rows.filter(row => row.voltage.trim() || row.current.trim());
+      const row = occupied[Number.isInteger(target.index) ? target.index : 0] || rows[0];
+      if (row) field = get(`reading-${row.id}-${target.key === "voltage_V" ? "voltage" : "current"}`) || field;
+    }
     if (!field) return;
     if (typeof focusElement === "function") focusElement(field); else field.focus();
     field.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
-    if (Number.isInteger(target.index) && field.setSelectionRange) {
+    if (Number.isInteger(target.index) && field.setSelectionRange && !field.dataset.readingColumn) {
       const parts = field.value.split(/[,，;；\n]/), index = target.index;
       if (index >= 0 && index < parts.length) {
         const start = parts.slice(0, index).reduce((n, p) => n + p.length + 1, 0);
@@ -393,14 +408,17 @@
     const generation = revision;
     timer = setTimeout(async () => {
       const ctx = context(), fingerprint = JSON.stringify(ctx);
-      if (!status || (fingerprint === lastFeedback && Date.now() - lastFeedbackAt < 30000)) return;
+      if (!status) return;
       const box = document.querySelector(`.tutor-feedback[data-tutor-stage="${ctx.stage}"]`);
       if (!box || document.hidden) return;
+      if (fingerprint === lastFeedback && Date.now() - lastFeedbackAt < 30000 && box.dataset.feedbackContext === fingerprint) return;
       feedbackController = new AbortController();
       try {
         const response = await api("/feedback", ctx, feedbackController.signal);
         if (generation !== revision || JSON.stringify(context()) !== fingerprint) return;
         box.replaceChildren();
+        box.dataset.feedbackContext = fingerprint; delete box.dataset.pendingContext;
+        box.setAttribute("aria-busy", "false");
         const title = make("div", null, "tutor-feedback-heading"); title.append(make("h2", "边记录，边检查"), make("span", "自动检查 · 不消耗 AI 提问额度")); box.append(title);
         const list = make("ul", null, "tutor-check-list");
         for (const item of response.items) {
@@ -423,6 +441,7 @@
         scheduleAuto(ctx, fingerprint, box);
       } catch (error) {
         if (error.name !== "AbortError" && generation === revision) {
+          box.dataset.feedbackContext = fingerprint; delete box.dataset.pendingContext; box.setAttribute("aria-busy", "false");
           box.replaceChildren(make("p", error.status === 429 ? "已暂停自动检查，稍后继续。你仍可填写实验记录。" : "暂时无法获取自动检查。请保留原始读数，可继续填写。", "tutor-check-error"));
           lastFeedback = fingerprint; lastFeedbackAt = Date.now();
         }

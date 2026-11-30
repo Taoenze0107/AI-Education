@@ -14,11 +14,13 @@ def test_direct_links_refresh_and_assets(tmp_path: Path):
         assert response.status_code == 200
         assert 'text/html' in response.headers['content-type']
         assert '/static/flow.js' in response.text
-    for asset in ['flow.js', 'pages.css', 'academy.js', 'academy.css', 'academy-motion-electric.js', 'academy-motion-optics.js', 'academy-motion-matter.js', 'images/chalkboard-books.jpg', 'images/book-lightbulb.jpg', 'images/lab-desk.webp']:
+    for asset in ['flow.js', 'readings.js', 'readings.css', 'pages.css', 'academy.js', 'academy.css', 'academy-motion-electric.js', 'academy-motion-optics.js', 'academy-motion-matter.js', 'images/chalkboard-books.jpg', 'images/book-lightbulb.jpg', 'images/lab-desk.webp']:
         response = client.get('/static/' + asset)
         assert response.status_code == 200 and len(response.content) > 0
     # Deferred process modules must register before the shared animation controller executes.
     html = client.get('/data').text
+    assert html.index('/static/flow.js?') < html.index('/static/readings.js?') < html.index('/static/guide.js?')
+    assert 'id="calculationWork"' in html
     controller = html.index('/static/academy.js?')
     for module in ['electric', 'optics', 'matter']:
         assert html.index(f'/static/academy-motion-{module}.js?') < controller

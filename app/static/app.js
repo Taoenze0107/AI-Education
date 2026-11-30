@@ -101,16 +101,17 @@ function detail(title, content) {
   element.append(node("summary", title), content);
   return element;
 }
-function announce(message, { transient = false } = {}) {
+function announce(message, { transient = false, kind = "action" } = {}) {
   const status = $("liveStatus");
   status.textContent = message;
   status.hidden = !message;
   status.dataset.transient = String(transient);
+  status.dataset.kind = kind;
   status.dataset.page = document.body.dataset.page || "home";
 }
 window.clearTransientStatus = page => {
   const status = $("liveStatus");
-  if (status.dataset.transient === "true" && status.dataset.page !== page) announce("");
+  if (status.dataset.page !== page) announce("");
 };
 function focusElement(element) {
   if (!element) return;
@@ -157,11 +158,13 @@ function removeRenderedErrors() {
 function clearErrors() {
   validationErrors = [];
   removeRenderedErrors();
+  if ($("liveStatus")?.dataset?.kind === "validation") announce("");
 }
 function resolvedValidationError(error) {
   const field = error.field ? $(error.field) : null;
   if (!field) return !!error.hadField; // A removed dynamic row no longer needs a correction.
   if (field.validity?.valid === false) return false;
+  if (error.pairedReading && window.LabReadings) return !window.LabReadings.read({showErrors:false}).errors.some(item => item.field === error.field);
   if (error.requiredValue) return !!String(field.value || "").trim();
   return error.nativeInvalid && field.validity?.valid === true;
 }
@@ -196,6 +199,7 @@ function renderValidationErrors(page = document.body.dataset.page || validationP
     $("errorList").append(item);
   });
   $("errorSummary").hidden = !visible.length;
+  if (!visible.length && $("liveStatus")?.dataset?.kind === "validation") announce("");
   return visible.length;
 }
 function showErrors(errors) {
@@ -217,9 +221,14 @@ function showErrors(errors) {
     if (firstField) window.flowReveal?.($(firstField.field));
   }
   if (renderValidationErrors(document.body.dataset.page || page)) $("errorSummary").focus();
-  announce("操作未完成，请查看当前步骤的问题提示。");
+  announce("操作未完成，请查看当前步骤的问题提示。", { kind: "validation" });
 }
-window.reconcileValidationErrors = (page) => renderValidationErrors(page);
+window.reconcileValidationErrors = (page) => {
+  const visible = renderValidationErrors(page);
+  if (visible) announce("此步骤仍有需要核对的输入，请查看下方问题提示。", { kind: "validation" });
+  else if ($("liveStatus")?.dataset?.kind === "validation") announce("");
+  return visible;
+};
 window.clearFieldValidationErrors = (fieldId) => {
   validationErrors = validationErrors.filter((error) => error.field !== fieldId);
   renderValidationErrors();
@@ -361,7 +370,13 @@ function clearOutcome() {
   $("outcomeForm").reset();
   $("outcomeSaved").hidden = true;
 }
+function cancelDraftReplacementPrompts() {
+  document.querySelectorAll(".catalog-replace-prompt").forEach(prompt => prompt.remove());
+}
+window.cancelDraftReplacementPrompts = cancelDraftReplacementPrompts;
+document.addEventListener("input", cancelDraftReplacementPrompts);
 function resetSession(message) {
+  cancelDraftReplacementPrompts();
   state.epoch += 1;
   state.session = null;
   state.history = null;
@@ -767,6 +782,7 @@ function hydrateQuickMeasurements(payload) {
   $("quickVoltage").value = isOhms && Array.isArray(raw.voltage_V) ? raw.voltage_V.join(", ") : "";
   $("quickCurrent").value = isOhms && Array.isArray(raw.current_mA) ? raw.current_mA.map(value => value ?? "").join(", ") : "";
   $("quickResistance").value = isOhms ? payload.metadata?.expected_resistance_ohm ?? "" : "";
+  window.LabReadings?.hydrate(isOhms ? raw.voltage_V || [] : [], isOhms ? raw.current_mA || [] : []);
 }
 function writeMeasurements(voltage, current, resistance = null, source = "") {
   clearMaterialAnalysis();
@@ -780,12 +796,15 @@ function writeMeasurements(voltage, current, resistance = null, source = "") {
   $("quickVoltage").value = voltage.join(", ");
   $("quickCurrent").value = current.map((value) => value ?? "").join(", ");
   $("quickResistance").value = resistance ?? "";
+  window.LabReadings?.hydrate(voltage, current);
   $("csvImportStatus").textContent = source;
 }
 function fillQuickMeasurements() {
   const errors = [];
-  const voltage = numberList($("quickVoltage").value, "quickVoltage", errors);
-  const current = numberList($("quickCurrent").value, "quickCurrent", errors);
+  const paired = window.LabReadings?.read();
+  const voltage = paired ? paired.voltage : numberList($("quickVoltage").value, "quickVoltage", errors);
+  const current = paired ? paired.current : numberList($("quickCurrent").value, "quickCurrent", errors);
+  if (paired) errors.push(...paired.errors.map(error => ({...error, pairedReading:true})));
   const resistanceText = $("quickResistance").value.trim();
   const resistance = resistanceText ? Number(resistanceText) : null;
   if (resistanceText && (!Number.isFinite(resistance) || resistance <= 0))
@@ -831,7 +850,7 @@ function loadCsvRuns(text) {
   const headerNames = headers.map((item) => item.toLowerCase().replace(/^\uFEFF/, "").trim());
   if (!headerNames.some((item) => ["voltage_v", "voltage", "电压_v", "电压"].includes(item)) ||
       !headerNames.some((item) => ["current_ma", "current", "电流_ma", "电流"].includes(item)))
-    throw new Error("CSV 必须包含 voltage_V（电压）和 current_mA（电流）两列。");
+    throw new Error("表格需要电压（V）和电流（mA）两列。请下载空白模板填写后重试。");
   const runs = new Map();
   for (const row of table.slice(1)) {
     const runId = csvColumn(row, headers, "run_id") || "导入数据";
@@ -889,7 +908,7 @@ async function importCsvFile(file) {
   announce(`已读入 ${file.name}。可以开始自动分析。`);
 }
 function downloadCsvTemplate() {
-  const content = "run_id,point_index,voltage_V,current_mA,label,fault_channel,fault_location,fault_strength\n";
+  const content = "\uFEFF实验组,序号,电压（V）,电流（mA）,参考电阻（Ω）\n";
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const link = node("a");
   link.href = url;
@@ -903,7 +922,9 @@ function downloadCsvTemplate() {
 function sourceVisibility() {
   $("anomalyFields").hidden = !$("includeAnomaly").checked;
   $("consistencyFields").hidden = !$("includeConsistency").checked;
-  $("mathFields").hidden = !$("includeMath").checked;
+  // Working space is always visible; the payload may still omit empty mathematics.
+  $("includeMath").checked = true;
+  $("mathFields").hidden = false;
   window.refreshCalculationReference?.();
 }
 function fillPayload(payload) {
@@ -923,7 +944,7 @@ function fillPayload(payload) {
   $("includeConsistency").checked = p.consistency != null;
   $("checkRows").replaceChildren();
   (p.consistency?.checks || []).forEach(addCheck);
-  $("includeMath").checked = p.mathematics != null;
+  $("includeMath").checked = true;
   const m = p.mathematics || {};
   for (const [id, key] of Object.entries({
     formula: "formula",
@@ -1037,6 +1058,28 @@ function readKeyValues(containerId, errors) {
   });
   return object;
 }
+// Read staged paired cells without falling back to an older committed table.
+function collectCurrentReadings(errors) {
+  const raw_measurements = readKeyValues("measurementRows", errors);
+  const metadata = readKeyValues("metadataRows", errors);
+  if ($("experimentId").value === "ohms_law" && window.LabReadings) {
+    if (window.LabReadings.isDirty()) {
+      const snapshot = window.LabReadings.capture();
+      const occupied = snapshot.rows.some(row => row.voltage.trim() || row.current.trim());
+      const paired = window.LabReadings.read({showErrors: occupied});
+      if (occupied) errors.push(...paired.errors.map(error => ({...error, pairedReading:true})));
+      raw_measurements.voltage_V = occupied ? paired.voltage : [];
+      raw_measurements.current_mA = occupied ? paired.current : [];
+    }
+    const resistance = $("quickResistance").value.trim();
+    if (resistance) {
+      const value = Number(resistance);
+      if (!Number.isFinite(value) || value <= 0) errors.push({field:"quickResistance", message:"参考电阻应为大于 0 的数值。"});
+      else metadata.expected_resistance_ohm = value;
+    } else delete metadata.expected_resistance_ohm;
+  }
+  return {raw_measurements, metadata};
+}
 function guidedPayload() {
   const errors = [];
   const payload = emptyPayload();
@@ -1083,7 +1126,7 @@ function guidedPayload() {
         return check;
       }),
     };
-  if ($("includeMath").checked) {
+  if (["formula", "studentResult", "referenceResult", "mathUnit", "studentSteps"].some(id => $(id).value.trim()) || $("variableRows").children.length) {
     const variables = Object.create(null);
     [...$("variableRows").children].forEach((row) => {
       const key = fieldValue(row, "key"),
@@ -1110,8 +1153,7 @@ function guidedPayload() {
     };
   }
   payload.student_explanation = optional($("studentExplanation").value);
-  payload.raw_measurements = readKeyValues("measurementRows", errors);
-  payload.metadata = readKeyValues("metadataRows", errors);
+  Object.assign(payload, collectCurrentReadings(errors));
   if (errors.length) invalid(errors);
   return payload;
 }
@@ -1125,8 +1167,7 @@ function anomalyInput() {
     };
   }
   const errors = [];
-  const raw_measurements = readKeyValues("measurementRows", errors);
-  const metadata = readKeyValues("metadataRows", errors);
+  const {raw_measurements, metadata} = collectCurrentReadings(errors);
   if (errors.length) invalid(errors);
   return { experiment_id: $("experimentId").value, raw_measurements, metadata };
 }
@@ -1162,29 +1203,43 @@ function applyAnomalyResult(result) {
     sourceVisibility();
   }
 }
+function analysisComparison(math, requestedUnit) {
+  const canonical = unit => String(unit || "").trim().replace(/Ω/g,"Ω").replace(/ohms?/gi,"Ω");
+  const unit = requestedUnit || math.unit || "";
+  const from = canonical(math.unit), to = canonical(unit);
+  const scales = {"Ω":1,"kΩ":1000,"MΩ":1000000,"mΩ":.001};
+  const sameUnit = !to || from === to;
+  const convertible = Object.hasOwn(scales,from) && Object.hasOwn(scales,to);
+  return {unit,sameUnit,reference:sameUnit ? math.reference_result ?? null : convertible && math.reference_result != null ? math.reference_result * scales[from] / scales[to] : null,
+    notice:!sameUnit && !convertible ? `自动分析的参考单位为 ${math.unit || "未注明"}，与你填写的 ${unit} 不同；请核对单位后再设置参考值。` : !sameUnit ? `比较参考已换算为 ${unit}；你的结果与计算步骤保持原样。` : ""};
+}
 function applyPcEvidence(result) {
+  const math = result.mathematics;
   if (state.mode === "json") {
-    const payload = parsePayload();
+    const payload = parsePayload(), ownMath = payload.mathematics || {};
+    const comparison = analysisComparison(math, ownMath.unit);
     payload.anomaly = result.anomaly.anomaly;
     payload.consistency = result.consistency;
-    payload.mathematics = result.mathematics;
+    payload.mathematics = {...math, ...ownMath,
+      formula:ownMath.formula || (comparison.sameUnit ? math.formula : null),
+      variables:Object.keys(ownMath.variables || {}).length ? ownMath.variables : comparison.sameUnit ? math.variables || {} : {},
+      unit:comparison.unit, reference_result:comparison.reference,
+      student_result:ownMath.student_result ?? null, student_steps:ownMath.student_steps || [],
+      tolerance_percent:ownMath.tolerance_percent ?? math.tolerance_percent ?? 5};
     $("payload").value = pretty(payload);
-    return;
+    return comparison.notice;
   }
   applyAnomalyResult(result.anomaly);
   $("includeConsistency").checked = true;
-  $("checkRows").replaceChildren();
-  result.consistency.checks.forEach(addCheck);
-  $("includeMath").checked = true;
-  const math = result.mathematics;
-  $("formula").value = math.formula || "";
-  $("referenceResult").value = math.reference_result ?? "";
-  $("tolerance").value = math.tolerance_percent ?? 5;
-  $("mathUnit").value = math.unit || "";
-  // Analysis supplies comparison evidence, never the student's own written work.
-  $("variableRows").replaceChildren();
-  Object.entries(math.variables || {}).forEach(([name, value]) => addVariable(name, value));
+  $("checkRows").replaceChildren();result.consistency.checks.forEach(addCheck);
+  const comparison = analysisComparison(math, $("mathUnit").value.trim());
+  $("referenceResult").value = comparison.reference ?? "";
+  if (!$("mathUnit").value.trim()) $("mathUnit").value = comparison.unit;
+  if (!$("formula").value.trim() && comparison.sameUnit) $("formula").value = math.formula || "";
+  if (!$("variableRows").children.length && comparison.sameUnit) Object.entries(math.variables || {}).forEach(([name,value]) => addVariable(name,value));
+  // Student result, unit, working, and existing variables remain the student's work.
   sourceVisibility();
+  return comparison.notice;
 }
 function svgChart(title, points, fitted, yLabel) {
   if (window.learningPlot) return window.learningPlot(title, points, fitted?.length ? [{ name: "线性拟合", points: fitted }] : [], "电压 / V", yLabel === "电流 mA" ? "电流 / mA" : "残差 / mA");
@@ -1243,23 +1298,24 @@ async function runFullMaterialAnalysis() {
     invalid([{ field: "csvFile", message: "请先选择并导入 CSV 或 Excel 实验表。" }]);
   if ($("experimentId").value !== "ohms_law")
     invalid([{ field: "experimentId", message: "当前一键材料分析仅支持伏安法测电阻。" }]);
-  const studentText = $("studentResult").value.trim();
+  const jsonMath = state.mode === "json" ? parsePayload().mathematics : null;
+  const studentText = state.mode === "json" ? jsonMath?.student_result == null ? "" : String(jsonMath.student_result) : $("studentResult").value.trim();
   const studentResult = studentText ? Number(studentText) : null;
   if (studentText && !Number.isFinite(studentResult))
-    invalid([{ field: "studentResult", message: "学生计算结果必须是有限数值。" }]);
+    invalid([{ field: state.mode === "json" ? "payload" : "studentResult", message: "学生计算结果必须是有限数值。" }]);
   const result = await request("/api/v1/materials/analyze", {
     method: "POST",
     body: pretty({
       ...importedMaterialFile,
       run_id: $("csvRunSelect").value || null,
       student_result: studentResult,
-      tolerance_percent: Number($("tolerance").value || 5),
+      tolerance_percent: state.mode === "json" ? jsonMath?.tolerance_percent ?? 5 : Number($("tolerance").value || 5),
     }),
   });
-  applyPcEvidence(result);
+  const comparisonNotice = applyPcEvidence(result);
   renderMaterialCharts(result.charts);
   $("materialAnalysisStatus").textContent =
-    `已完成“${result.run_id}”的数据解析、复算、一致性检查和异常检测。`;
+    `已完成“${result.run_id}”的数据解析、复算、一致性检查和异常检测。${comparisonNotice || ""}`;
   announce("实验材料自动分析完成，三路证据已写入表单。");
 }
 function parsePayload(forGuided = false) {
@@ -1459,6 +1515,7 @@ function sessionLabel(count = state.history?.summary.attempt_count || 0) {
     : "查看反馈后会自动保存记录。";
 }
 function setSession(session) {
+  cancelDraftReplacementPrompts();
   state.session = session;
   addExperiment(session.experiment_id);
   $("studentId").value = session.student_id;
@@ -1940,15 +1997,14 @@ $("newSessionButton").addEventListener("click", () =>
 for (const id of ["studentId", "experimentId", "courseId"])
   $(id).addEventListener("change", () => {
     if (state.busy) return;
+    if (window.switchExperimentDraft?.($("experimentId").value)) return;
     resetSession(
       "实验信息已更改，提交后会保存为新的记录。原有记录可在历史中找到。",
     );
     if (id === "experimentId") {
-      importedMaterialFile = null; importedCsvRuns.clear();
-      $("csvImportStatus").textContent = ""; $("materialAnalysisStatus").textContent = "";
-      $("materialCharts").hidden = true; if (typeof lastCharts !== "undefined") lastCharts = null;
+      resetImportedMaterial();
       fillPayload(emptyPayload());
-      announce("已切换实验并清空上一实验的证据。可载入当前实验的样例。");
+      announce("已切换实验。可填写读数或载入当前实验的样例。");
     }
   });
 $("addExperimentButton").addEventListener("click", () => {
@@ -1959,6 +2015,7 @@ $("addExperimentButton").addEventListener("click", () => {
     showErrors([{ field: "customExperimentId", message: "请填写实验编号。" }]);
     return;
   }
+  if (window.switchExperimentDraft?.(id)) { focusElement($("experimentId")); return; }
   addExperiment(id);
   $("experimentId").value = id;
   resetSession();
@@ -1966,32 +2023,30 @@ $("addExperimentButton").addEventListener("click", () => {
   focusElement($("experimentId"));
   announce(`已选择实验 ${id}。填写证据后即可查看反馈。`);
 });
+function replaceCurrentDraft(callback, options) {
+  if (typeof catalogReplaceDraft === "function") catalogReplaceDraft(callback, options);
+  else if (window.confirm("这会替换本实验当前未提交的内容。是否继续？")) callback();
+}
 $("loadSampleButton").addEventListener("click", () => {
   if (state.busy) return;
-  clearErrors();
   const experiment = $("experimentId").value;
-  if (
-    !["ohms_law", "rc_time_constant", "simple_pendulum"].includes(experiment)
-  ) {
-    fillPayload(emptyPayload());
-    announce("此实验暂无内置样例，请填写自己的证据。");
+  if (!["ohms_law", "rc_time_constant", "simple_pendulum"].includes(experiment)) {
+    announce("此实验暂无内置样例，已保留你的读数与计算。可到实验资料中查找示例。");
     return;
   }
-  importedMaterialFile = null; importedCsvRuns.clear();
-  $("materialCharts").hidden = true; if (typeof lastCharts !== "undefined") lastCharts = null;
-  $("csvImportStatus").textContent = ""; $("materialAnalysisStatus").textContent = "";
-  fillPayload(sampleFor(experiment, $("sampleKind").value));
-  announce("样例已载入，可修改证据或直接查看反馈。");
+  replaceCurrentDraft(() => {
+    clearErrors();resetImportedMaterial();
+    fillPayload(sampleFor(experiment, $("sampleKind").value));
+    window.refreshLearning?.({hydrate:true});saveDraft();
+    announce("教学样例已载入。请写自己的观察与计算；示例不代表真实测量。");
+  });
 });
 $("clearEvidenceButton").addEventListener("click", () => {
-  if (!state.busy) {
-    clearErrors();
-    importedMaterialFile = null; importedCsvRuns.clear();
-    $("materialCharts").hidden = true; if (typeof lastCharts !== "undefined") lastCharts = null;
-    $("csvImportStatus").textContent = ""; $("materialAnalysisStatus").textContent = "";
-    fillPayload(emptyPayload());
-    announce("证据已清空，已保存的实验记录仍可查看。");
-  }
+  if (state.busy) return;
+  replaceCurrentDraft(() => {
+    clearErrors();resetImportedMaterial();fillPayload(emptyPayload());saveDraft();
+    announce("本实验草稿已清空，其他实验草稿和已保存的历史仍可查看。");
+  }, {message:"清空本实验未提交的读数、计算与观察？其他实验草稿和已提交的历史会保留。",confirmLabel:"清空本实验草稿"});
 });
 $("fillQuickButton").addEventListener("click", () => {
   if (!state.busy) action("正在写入原始测量…", async () => {
@@ -2003,6 +2058,15 @@ $("fillQuickButton").addEventListener("click", () => {
     await importCsvFile(new File([csv],"manual_measurements.csv",{type:"text/csv"}));
     await runFullMaterialAnalysis();
   });
+});
+document.addEventListener("labreadingschange", () => {
+  if ($("experimentId").value !== "ohms_law") return;
+  resetImportedMaterial();
+  if (validationErrors.some(error => error.pairedReading)) renderValidationErrors();
+  window.LabReadings?.refreshReference();
+});
+$("quickResistance").addEventListener("input", () => {
+  if ($("experimentId").value === "ohms_law") resetImportedMaterial();
 });
 $("csvFile").addEventListener("change", () => {
   const file = $("csvFile").files?.[0];

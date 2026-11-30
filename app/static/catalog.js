@@ -13,12 +13,15 @@ try { catalogStartupDraft=JSON.parse(sessionStorage.getItem(DRAFT_KEY)); } catch
 function restoreCatalogStartup(){
   if(!catalogBuilt||!flowReady||catalogStartupRestored)return;
   catalogStartupRestored=true;
+  window.restoreExperimentDraftFields?.();
   const draft=catalogStartupDraft;
+  if(window.canRestoreExperimentDraft && !window.canRestoreExperimentDraft(draft))return;
   if(!draft||draft.sessionId!==(state.session?.session_id||null))return;
   for(const [id,field] of Object.entries(draft.fields||{})){
     if(!id.startsWith("catalog-")&&!["catalogDataOrigin","catalogAnalysisCache"].includes(id))continue;
     const el=$(id);if(el&&el.type!=="file")el.value=field.value??"";
   }
+  window.restoreExperimentDraftFields?.();
 }
 function catalogTopic(id) { return catalogTopics.find(t => t.experiment_id === id); }
 // Filtering only changes the available choices; it never changes the active record.
@@ -146,7 +149,7 @@ function renderTopic(topic){
   const intro=node("div",null,"topic-overview"),left=node("section",null,"topic-plan"),right=node("aside",null,"topic-tools");
   left.append(node("p","01 / LEARNING OBJECTIVE · 学习目标","eyebrow"),node("h2",topic.goal),node("p",topic.relation,"topic-relation"),node("h3","实验路径"));
   const steps=node("ol",null,"topic-steps");topic.steps.forEach(s=>{const step=node("li");step.append(node("span",s));steps.append(step);});left.append(steps);
-  left.append(catalogButton("记录我的实验 →",()=>catalogReplaceDraft(()=>catalogStartTopic(topic))));
+  left.append(catalogButton("记录我的实验 →",()=>catalogStartTopic(topic)));
   right.append(node("p","02 / BEFORE THE EXPERIMENT · 实验准备","eyebrow"),node("h3","准备这些器材"),list(topic.equipment),node("h3","先确认实验条件"),list(topic.conditions),catalogSources(topic));
   intro.append(left,right);holder.append(intro);
   const path=node("section",null,"resource-path"),pathSteps=node("ol",null,"resource-path-steps");
@@ -212,10 +215,16 @@ function renderPractice(topic,caseData){
   $("practiceDescription").textContent=caseData.description;
   const holder=$("practiceContent");holder.replaceChildren();
   const toolbar=node("div",null,"practice-toolbar");toolbar.append(catalogCaseLinks(topic,caseData));toolbar.firstChild.firstChild.remove();
-  toolbar.append(catalogButton("用这组示例开始 →",()=>action("正在准备示例…",async()=>{
-    const data=await getCatalogCase(caseData.case_id);
+  toolbar.append(catalogButton("用这组示例开始 →",async()=>{
+    let data;
+    await action("正在准备示例…",async()=>{data=await getCatalogCase(caseData.case_id);});
+    if(!data)return;
+    // Preserve the source experiment, then ask before replacing the target's work.
+    window.switchExperimentDraft?.(topic.experiment_id,{title:topic.title});
+    await window.whenExperimentDraftReady?.();
+    if($("experimentId").value!==topic.experiment_id)return;
     catalogReplaceDraft(()=>catalogLoadCase(topic,caseData,data.analysis));
-  })));holder.append(toolbar);
+  }));holder.append(toolbar);
   const data=node("section",null,"practice-data");data.append(node("p","01 / DATA SHEET","eyebrow"),node("h2","读取这组实验数据"),node("p","示例数据 · 仅用于练习，非真实测量","example-label"));
   if(topic.parameters.length)data.append(node("p",topic.parameters.map(p=>`${p.label} ${fmtLearning(caseData.parameters[p.key])} ${p.unit}`).join(" · "),"practice-parameters"));
   data.append(catalogTable(topic,caseData));holder.append(data);
@@ -240,16 +249,39 @@ function readPracticeAnswers(id){try{return JSON.parse(sessionStorage.getItem(`a
 function savePracticeAnswers(id){const answers=[...$("practiceExercises").querySelectorAll("textarea")].map(el=>el.value);try{sessionStorage.setItem(`at-practice-${id}`,JSON.stringify(answers));}catch(_){}updatePracticeProgress();}
 function updatePracticeProgress(){if(!$("practiceExercises"))return;const n=[...$("practiceExercises").querySelectorAll("textarea")].filter(el=>el.value.trim()).length;$("practiceProgress").textContent=`已记录 ${n} / 3 道题的思路 · 内容保留在当前浏览器，按需展开提示与解答。`;}
 async function getCatalogCase(id){if(!catalogCaseCache.has(id)){const promise=request(`/api/v1/practice/${id}`).catch(e=>{catalogCaseCache.delete(id);throw e;});catalogCaseCache.set(id,promise);}return catalogCaseCache.get(id);}
-function catalogReplaceDraft(callback){
-  const hasData=Object.keys(rawLearningValues()).length>0||["studentResult","studentSteps","studentExplanation","quickVoltage","quickCurrent","pendulumTimes","rcTimes","rcVoltage"].some(id=>$(id)?.value.trim());
-  if(!hasData){callback();return;}
-  const view=document.querySelector(`[data-view="${currentPage}"]`);view.querySelector(".catalog-replace-prompt")?.remove();
-  const prompt=node("div",null,"catalog-replace-prompt");prompt.setAttribute("role","status");prompt.append(node("p","这会替换当前未提交的实验草稿。已提交的历史记录会保留。"));
-  prompt.append(catalogButton("替换草稿并继续",()=>{prompt.remove();callback();}),catalogButton("保留当前草稿",()=>{prompt.remove();announce("已保留当前草稿。");},"plain"));view.querySelector(".page-heading").after(prompt);prompt.scrollIntoView({behavior:"smooth",block:"center"});announce("示例已准备好，选择是否替换当前草稿。");
+function catalogReplacementOwner(){
+  return JSON.stringify([$("experimentId").value,$("studentId").value.trim(),$("courseId").value.trim(),state.session?.session_id||null,state.epoch]);
+}
+function catalogHasDraftWork(){
+  const raw=rawLearningValues();
+  if(Object.values(raw).some(value=>Array.isArray(value)?value.some(item=>item!==null&&item!==""):value!==null&&value!==""))return true;
+  if(state.mode==="json"&&$("payload").value.trim())return true;
+  const topic=catalogTopic($("experimentId").value);
+  if(topic?.columns.some(column=>$(inputId(topic,column.key))?.value.trim()))return true;
+  if($("variableRows").children.length||$("checkRows").children.length)return true;
+  return ["studentResult","studentSteps","studentExplanation","formula","referenceResult","quickVoltage","quickCurrent","pendulumTimes","rcTimes","rcVoltage","observedFeatures","anomalySummary"].some(id=>$(id)?.value.trim());
+}
+function catalogReplaceDraft(callback,{message="这会替换本实验未提交的草稿。其他实验草稿和已提交的历史记录会保留。",confirmLabel="替换草稿并继续"}={}){
+  if(!catalogHasDraftWork()&&!state.busy){callback();return;}
+  const owner=catalogReplacementOwner(),view=document.querySelector(`[data-view="${currentPage}"]`);
+  window.cancelDraftReplacementPrompts?.();
+  const prompt=node("div",null,"catalog-replace-prompt");prompt.setAttribute("role","status");prompt.append(node("p",message));
+  prompt.append(catalogButton(confirmLabel,()=>{
+    prompt.remove();
+    if(catalogReplacementOwner()!==owner){announce("实验或记录已更改，本次替换已取消。当前内容已保留。");return;}
+    callback();
+  }),catalogButton("保留当前草稿",()=>{prompt.remove();announce("已保留当前草稿。");},"plain"));
+  view.querySelector(".page-heading").after(prompt);prompt.scrollIntoView({behavior:"smooth",block:"center"});announce("请选择是否替换本实验草稿。");
 }
 function clearCatalogMaterial(){importedMaterialFile=null;importedCsvRuns.clear();lastCharts=null;$("materialCharts").hidden=true;$("csvImportStatus").textContent="";$("materialAnalysisStatus").textContent="";$("catalogAnalysisCache").value="";clearErrors();}
-function catalogStartTopic(topic){clearCatalogMaterial();addExperiment(topic.experiment_id,topic.title);$("experimentId").value=topic.experiment_id;resetSession();fillPayload(emptyPayload());persist();goPage("/data");$("recordSettings").open=false;announce(`已选择${topic.title}。按表头录入自己的读数。`);}
+function catalogStartTopic(topic){
+  if(window.switchExperimentDraft?.(topic.experiment_id,{title:topic.title})){
+    goPage("/data");$("recordSettings").open=false;return;
+  }
+  clearCatalogMaterial();addExperiment(topic.experiment_id,topic.title);$("experimentId").value=topic.experiment_id;resetSession();fillPayload(emptyPayload());persist();goPage("/data");$("recordSettings").open=false;announce(`已选择${topic.title}。按表头录入自己的读数。`);
+}
 function catalogLoadCase(topic,caseData,analysis){
+  window.switchExperimentDraft?.(topic.experiment_id,{title:topic.title});
   clearCatalogMaterial();addExperiment(topic.experiment_id,topic.title);$("experimentId").value=topic.experiment_id;resetSession();
   const raw={...analysis.raw_measurements};
   if(topic.experiment_id==="rc_time_constant"){raw.resistance_ohm=caseData.parameters.resistance_kohm*1000;raw.capacitance_F=caseData.parameters.capacitance_uF*1e-6;}

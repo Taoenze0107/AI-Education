@@ -54,7 +54,7 @@ const env = {
   importedMaterialFile: null, importedCsvRuns: new Map(), lastCharts: null,
   DYNAMIC_ROWS: ["variableRows", "checkRows", "measurementRows", "metadataRows"],
   btoa: text => Buffer.from(text, "binary").toString("base64"),
-  announce() {}, focusElement() {}, clearOutcome() {},
+  announce() {}, focusElement() {}, clearOutcome() {}, cancelDraftReplacementPrompts() {},
   resetSession() { env.state.session = null; },
   addExperiment() {}, sessionLabel() {}, persist() {},
   renderHistory() {}, selectAttempt(response, outcome) { snapshots.push({response, outcome}); },

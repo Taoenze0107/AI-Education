@@ -230,13 +230,14 @@ def test_static_page_assets_and_existing_api_docs_are_accessible(tmp_path: Path)
     assert home.status_code == 200
     assert "text/html" in home.headers["content-type"]
     assert client.get("/static/index.html").text == home.text
-    assets = re.findall(r'(?:src|href)=[\"\'](/static/[^\"\']+\.(?:css|js))[\"\']', home.text)
+    assets = re.findall(r'(?:src|href)=[\"\'](/static/[^\"\']+\.(?:css|js)(?:\?[^\"\']*)?)[\"\']', home.text)
     for asset in assets:
         response = client.get(asset)
         assert response.status_code == 200
-        assert "css" in response.headers["content-type"] if asset.endswith(".css") else "javascript" in response.headers["content-type"]
+        assert "css" in response.headers["content-type"] if asset.split("?",1)[0].endswith(".css") else "javascript" in response.headers["content-type"]
     assert client.get("/static/missing-file.js").status_code == 404
-    assert "伏安法快速输入" in home.text
+    assert 'id="quickInputHeading"' in home.text
+    assert any("/static/readings.js" in asset for asset in assets)
     assert "autoAnomalyButton" in home.text
     assert "csvFile" in home.text
     assert "CSV 或 Excel 实验表" in home.text

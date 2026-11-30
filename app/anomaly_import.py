@@ -12,6 +12,7 @@ import binascii
 import csv
 import io
 import re
+import unicodedata
 import zipfile
 import zlib
 from collections import defaultdict
@@ -37,18 +38,75 @@ _COLUMN_ALIASES = {
     "voltage_V": {"voltage_v", "voltage", "u_v", "电压_v", "电压"},
     "current_mA": {"current_ma", "current", "i_ma", "电流_ma", "电流"},
     "current_A": {"current_a", "i_a", "电流_a"},
-    "run_id": {"run_id", "run", "实验组", "组号"},
-    "point_index": {"point_index", "point", "测量点", "序号"},
+    "run_id": {"run_id", "run", "实验组", "组号", "组别"},
+    "point_index": {"point_index", "point", "测量点", "序号", "测量序号"},
     "expected_resistance_ohm": {"expected_resistance_ohm", "resistance_ohm", "参考电阻", "参考电阻_ohm"},
+}
+_UNIT_COLUMNS = {
+    "电压": ("电压", {"v": "voltage_V"}, "V"),
+    "voltage": ("电压", {"v": "voltage_V"}, "V"),
+    "u": ("电压", {"v": "voltage_V"}, "V"),
+    "电流": ("电流", {"ma": "current_mA", "a": "current_A"}, "mA 或 A"),
+    "current": ("电流", {"ma": "current_mA", "a": "current_A"}, "mA 或 A"),
+    "i": ("电流", {"ma": "current_mA", "a": "current_A"}, "mA 或 A"),
+    "参考电阻": ("参考电阻", {"ω": "expected_resistance_ohm", "ohm": "expected_resistance_ohm"}, "Ω"),
+    "expected_resistance": ("参考电阻", {"ω": "expected_resistance_ohm", "ohm": "expected_resistance_ohm"}, "Ω"),
+    "resistance": ("参考电阻", {"ω": "expected_resistance_ohm", "ohm": "expected_resistance_ohm"}, "Ω"),
+}
+_COLUMN_LABELS = {
+    "voltage_V": "电压",
+    "current_mA": "电流（mA）",
+    "current_A": "电流（A）",
+    "run_id": "实验组",
+    "point_index": "测量序号",
+    "expected_resistance_ohm": "参考电阻",
 }
 
 
 def _column_name(value: object) -> str | None:
-    raw = str(value).strip().lower()
+    # Normalize full-width punctuation and spaces without removing unit text:
+    # an explicit μA, for example, must never fall back to the bare 电流 alias.
+    raw = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(value))).lower()
     for canonical, aliases in _COLUMN_ALIASES.items():
         if raw in aliases:
             return canonical
+    unit_header = re.fullmatch(
+        r"(电压|voltage|u|电流|current|i|参考电阻|expected_resistance|resistance)"
+        r"(?:\(([^()]*)\)|[/_]([^/_()]+)|([a-zµμω]+))",
+        raw,
+    )
+    if unit_header:
+        quantity = unit_header.group(1)
+        unit = next(part for part in unit_header.groups()[1:] if part is not None)
+        label, columns, supported_units = _UNIT_COLUMNS[quantity]
+        if unit in columns:
+            return columns[unit]
+        raise ValueError(
+            f"表头“{str(value).strip()}”中的{label}单位不受支持；"
+            f"请先将读数换算为 {supported_units}，再修改表头后导入。"
+        )
     return None
+
+
+def _header_index(headers: list[str]) -> dict[str, int]:
+    index: dict[str, int] = {}
+    for column, header in enumerate(headers):
+        name = _column_name(header)
+        if name is None:
+            continue
+        if name in index:
+            raise ValueError(
+                f"表格中有多列“{_COLUMN_LABELS[name]}”；请只保留一列，避免读数对应错误。"
+            )
+        index[name] = column
+    if "current_mA" in index and "current_A" in index:
+        raise ValueError("表格同时包含 mA 和 A 两种电流列；请统一单位后只保留一列电流。")
+    if "voltage_V" not in index or not {"current_mA", "current_A"}.intersection(index):
+        raise ValueError(
+            "请提供“电压（V）”和“电流（mA）”两列，也支持“电流（A）”；"
+            "无单位的“电压”“电流”按 V、mA 读取。"
+        )
+    return index
 
 
 def _cell_location(reference: str) -> tuple[int, int]:
@@ -256,10 +314,7 @@ def parse_tabular_upload(filename: str, content_base64: str) -> list[dict[str, A
         raise ValueError("仅支持 CSV 或 XLSX 文件。")
     if len(rows) < 2:
         raise ValueError("文件至少应包含一行表头和一行数据。")
-    headers = [_column_name(value) for value in rows[0]]
-    if "voltage_V" not in headers or ("current_mA" not in headers and "current_A" not in headers):
-        raise ValueError("表头必须包含 voltage_V 和 current_mA（或 current_A，也可使用中文电压/电流列名）。")
-    index = {name: headers.index(name) for name in set(headers) if name}
+    index = _header_index(rows[0])
     groups: dict[str, list[dict[str, str]]] = defaultdict(list)
     for source_row in rows[1:]:
         def value(name: str) -> str:

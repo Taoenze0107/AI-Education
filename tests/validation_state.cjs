@@ -12,7 +12,7 @@ const nodes = [], fields = new Map(), listeners = {};
 class Node {
   constructor(tag, text = null, className = "") {
     this.tagName = tag.toUpperCase(); this.textContent = text; this.className = className;
-    this.attributes = {}; this.children = []; this.isConnected = true; nodes.push(this);
+    this.attributes = {}; this.dataset = {}; this.children = []; this.isConnected = true; nodes.push(this);
   }
   append(...children) { this.children.push(...children); children.forEach(child => { child.parent = this; }); }
   replaceChildren(...children) { this.children.forEach(child => { child.isConnected = false; }); this.children = []; this.append(...children); }
@@ -34,7 +34,7 @@ const document = {
     return [...fields.values()].filter(n => n.getAttribute("aria-invalid") === "true");
   }
 };
-for (const id of ["errorSummary", "errorList"]) { const item = new Node("div"); item.id = id; fields.set(id, item); }
+for (const id of ["errorSummary", "errorList", "liveStatus"]) { const item = new Node("div"); item.id = id; fields.set(id, item); }
 function field(id, view, value, validity = true) {
   const item = new Node("input"); Object.assign(item, {id, view, value, validity: {valid: validity}, labels: [{textContent: id}]}); fields.set(id, item); return item;
 }
@@ -42,11 +42,12 @@ const student = field("studentId", "experiment", "", false);
 student.setAttribute("aria-describedby", "recordHint");
 const result = field("studentResult", "calculation", "25");
 const sandbox = {document, window: {}, $: id => fields.get(id), node: (...args) => new Node(...args), announce() {}, focusElement() {}};
-vm.runInNewContext(source.slice(start, end), sandbox, {timeout: 1000});
+const statusSource = source.slice(source.indexOf("function announce("), source.indexOf("function focusElement("));
+vm.runInNewContext(statusSource + source.slice(start, end), sandbox, {timeout: 1000});
 const {window} = sandbox;
 window.flowReveal = item => { document.body.dataset.page = item.view; window.reconcileValidationErrors(item.view); };
 const show = errors => sandbox.showErrors(errors);
-const navigate = page => { document.body.dataset.page = page; window.reconcileValidationErrors(page); };
+const navigate = page => { document.body.dataset.page = page; window.clearTransientStatus(page); window.reconcileValidationErrors(page); };
 const summary = fields.get("errorSummary"), list = fields.get("errorList");
 const edit = (item, value, valid = true) => { item.value = value; item.validity.valid = valid; listeners.input({target: item}); };
 
@@ -64,10 +65,12 @@ show([{field: "studentResult", message: "结果与复算有差异，请核对单
 assert.equal(summary.hidden, false);
 navigate("data");
 assert.equal(summary.hidden, true, "an unresolved calculation error must not follow navigation to data");
+assert.equal(fields.get("liveStatus").textContent, "", "the global failure banner must not follow an unrelated route");
 assert.equal(result.getAttribute("aria-invalid"), null);
 assert.equal(result.value, "25", "navigation cannot change the student's result");
 navigate("calculation");
 assert.equal(summary.hidden, false, "unresolved errors should return with their owning task");
+assert.match(fields.get("liveStatus").textContent, /此步骤仍有/, "returning restores the actionable task-local status");
 edit(result, "50");
 assert.equal(summary.hidden, false, "editing a server-checked value does not falsely claim the error is resolved");
 window.clearFieldValidationErrors("studentResult");
@@ -90,6 +93,7 @@ assert.equal(summary.hidden, true);
 navigate("history");
 show([{message: "服务暂时不可用，请重试。"}]);
 navigate("data"); assert.equal(summary.hidden, true);
+assert.equal(fields.get("liveStatus").textContent, "");
 navigate("history"); assert.equal(summary.hidden, false, "unresolved service errors remain attached to their original task");
 show([{field: "unknown-field", message: "无法匹配的字段仍须显示问题。"}]);
 assert.equal(summary.hidden, false); assert.equal(list.children.length, 1, "unmatched server paths cannot silently disappear");
@@ -97,4 +101,11 @@ const dynamic = field("row-42", "history", "");
 show([{field: "row-42", message: "请填写变量名。"}]);
 fields.delete(dynamic.id); window.reconcileValidationErrors("history");
 assert.equal(summary.hidden, true, "a removed dynamic row no longer has an actionable error");
+navigate("data");
+const paired = field("reading-r1-current", "data", "");
+window.LabReadings = {read(){return {errors:/^[0-9]+$/.test(paired.value) ? [] : [{field:paired.id}]};}};
+show([{field:paired.id,pairedReading:true,message:"第 1 行缺少电流，请补全这一对读数。"}]);
+edit(paired,"not-a-reading");assert.equal(summary.hidden,false,"a nonempty invalid cell cannot satisfy paired validation");
+edit(paired,"4");assert.equal(summary.hidden,true,"a revalidated paired cell clears its actionable error");
+assert.equal(fields.get("liveStatus").textContent,"");
 console.log("Validation state: corrected IDs and ranges, preserved field hints, cross-page errors, navigation recovery, unknown paths and unchanged student data passed.");
