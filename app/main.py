@@ -128,6 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             llm_enabled=settings.enable_llm,
             model=settings.openai_model,
             knowledge_documents=len(knowledge_base.documents),
+            api_docs_enabled=settings.enable_api_docs,
         )
 
     @app.post(

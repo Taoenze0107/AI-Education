@@ -36,8 +36,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 2349,
-    "sha256": "d01b2efc63e94d7fef6663d0be33b6cd20cb6058958d245fe26cb2a34c09def2"
+    "bytes": 2513,
+    "sha256": "f61fe85afe4daadd16b01dab23ca8c0b623302dd04603088d939582a7d79dd78"
   },
   {
     "path": "Dockerfile",
@@ -266,8 +266,8 @@
   },
   {
     "path": "app/main.py",
-    "bytes": 12265,
-    "sha256": "9afabaa5fd7a3c4cde331088f18ee3d9774b3ebd2e6a459ff82af429e9c6aa3a"
+    "bytes": 12320,
+    "sha256": "7c3e06174d9150e4e0d3c5866adede08622a6574c8481f950411187ec48ab1c3"
   },
   {
     "path": "app/material_parser.py",
@@ -281,8 +281,8 @@
   },
   {
     "path": "app/models.py",
-    "bytes": 9647,
-    "sha256": "676c370224275656c791f0eb84a9bc71b06708de046bb6779c1a07cfb7c0b764"
+    "bytes": 9674,
+    "sha256": "c071100c6bc3967bfbe892eb0260855334a8b5ee9ba49aee62fe58f38b851b08"
   },
   {
     "path": "app/ms_gates.py",
@@ -336,8 +336,8 @@
   },
   {
     "path": "app/static/app.js",
-    "bytes": 85974,
-    "sha256": "06ccf30726ee471a5b9229db3a026c67f56baff1e732d0507f8b71c55c437912"
+    "bytes": 86226,
+    "sha256": "56269ebeb15d8b1d84b5083233fe2665b95f10910c1cebd2bd81dbc078bfd52a"
   },
   {
     "path": "app/static/catalog.css",
@@ -401,8 +401,8 @@
   },
   {
     "path": "app/static/index.html",
-    "bytes": 40439,
-    "sha256": "b35af93a397f68e3fc456086d8dbddaed5e646ffcab021dffebead7b11f15abf"
+    "bytes": 40607,
+    "sha256": "48be90523a26ff19b0c1eef50ec1183a3035a19a6a78b7ddb4f9d550b163e95a"
   },
   {
     "path": "app/static/learning-math.js",
@@ -971,8 +971,8 @@
   },
   {
     "path": "tests/browser/workflow.cjs",
-    "bytes": 8056,
-    "sha256": "eb92d259bd4a5d70f2990ed770aa236370ba6c3e207e797279e7ee9af487cbfd"
+    "bytes": 8803,
+    "sha256": "bb6461cd1a26bebd1274a7456578d14393907c6847f13e382788230fe09ddd2f"
   },
   {
     "path": "tests/experiment_drafts_state.cjs",
@@ -1001,8 +1001,8 @@
   },
   {
     "path": "tests/test_api.py",
-    "bytes": 15083,
-    "sha256": "a49c73cc432d1c141f4cc02ad80be3f71ee2a7883465a02a8dc648b6807bce52"
+    "bytes": 15553,
+    "sha256": "7e76de7c8e675d9d4c25731acf71561cb91a20110b703b6b0bed03942a3477cb"
   },
   {
     "path": "tests/test_catalog_expansion_20261011.py",

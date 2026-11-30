@@ -256,6 +256,11 @@ def test_static_page_assets_and_existing_api_docs_are_accessible(tmp_path: Path)
     assert client.get("/docs").status_code == 200
     assert client.get("/redoc").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+    assert client.get("/api/v1/health").json()["api_docs_enabled"] is True
+    page = client.get("/help").text
+    assert 'id="apiDocsHint" hidden' in page
+    assert 'id="apiDocsHelp" class="hint" hidden' in page
+    assert page.count('href="/docs"') == 2
     from app import __version__
     assert client.app.version == __version__
 
@@ -270,7 +275,12 @@ def test_api_docs_are_hidden_when_disabled(tmp_path: Path) -> None:
     client = TestClient(create_app(settings))
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert client.get(path).status_code == 404
-    assert client.get("/api/v1/health").status_code == 200
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.json()["api_docs_enabled"] is False
+    page = client.get("/help").text
+    assert 'id="apiDocsHint" hidden' in page
+    assert 'id="apiDocsHelp" class="hint" hidden' in page
     assert client.get("/").status_code == 200
 
 

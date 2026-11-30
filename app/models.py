@@ -329,3 +329,4 @@ class HealthResponse(StrictModel):
     llm_enabled: bool
     model: str
     knowledge_documents: int
+    api_docs_enabled: bool
