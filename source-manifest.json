@@ -1,13 +1,13 @@
 [
   {
     "path": ".dockerignore",
-    "bytes": 221,
-    "sha256": "46e52f670b68c1b932a9e6f79b16caedd9ba702deee732c329b5789f6d4c6605"
+    "bytes": 358,
+    "sha256": "7aa58dd6566ede97cf7765d39d3d8a19fcee1ca9198e07bdc6e0c985248f0676"
   },
   {
     "path": ".env.example",
-    "bytes": 895,
-    "sha256": "9b6dca4b3f81b201732cb3a99938a2d07334a46529703a5c07f09052754644a7"
+    "bytes": 1469,
+    "sha256": "32438cb52c214018d3eaf6c6f1432d5bd3b92a5e48b068b62030f5c4d6462644"
   },
   {
     "path": ".gitignore",
@@ -36,13 +36,13 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 1431,
-    "sha256": "a3838c3fcdaa147c7b3a30a24a6c83a82127108882ebe7155c0e0fdbfc308924"
+    "bytes": 2349,
+    "sha256": "d01b2efc63e94d7fef6663d0be33b6cd20cb6058958d245fe26cb2a34c09def2"
   },
   {
     "path": "Dockerfile",
-    "bytes": 493,
-    "sha256": "41a2d45938087793e8d4bac25ea4c9aee8d41a4774acd61fd22d529bac0ce33f"
+    "bytes": 798,
+    "sha256": "5e8e33b361d3b2c8518f156509e9d7753c9f6347d957ae420bc3119745381bc3"
   },
   {
     "path": "EXPERIENCE_REFINEMENT_20261019.md",
@@ -91,18 +91,18 @@
   },
   {
     "path": "QUICKSTART.md",
-    "bytes": 4463,
-    "sha256": "0371614ab9a6a56f711a34ef331ed6fc125021292da51c64e98aac2395a7e5c5"
+    "bytes": 4871,
+    "sha256": "212614f282578b54ad7a0164e63eb544cc70f12640d34b0e0595bda271d538cc"
   },
   {
     "path": "README.md",
-    "bytes": 5363,
-    "sha256": "7e06c711a4b2948dca47f6010b3a9485b248a36b7897282b60ab593dac52b4f0"
+    "bytes": 6543,
+    "sha256": "7215a04503faf5fd8fc1f936aecaaa7588278061e9d2bd5c3e4be612b292d019"
   },
   {
     "path": "RENDER_DEPLOY.md",
-    "bytes": 2100,
-    "sha256": "5e8b281422ca5bfdc4a7c140a3a2d74b7b8343c4cf3cafc98d6c71175bfb765c"
+    "bytes": 2427,
+    "sha256": "a5c4af6bcffa1cceba2a7d68a8cf457d38ee8233ac314b987e2d51758b420da2"
   },
   {
     "path": "STEPWISE_VERIFICATION.md",
@@ -160,14 +160,9 @@
     "sha256": "ebf5a69375cf3ce14adcb90ddc5ade8f71761e108fbbf76f1893fab79d2ab363"
   },
   {
-    "path": "app.js",
-    "bytes": 80931,
-    "sha256": "c423d9a09d34b22ab4ae5680db9b39ef0479a7d0ab0a117c4e62ffeb564ca800"
-  },
-  {
     "path": "app/__init__.py",
     "bytes": 81,
-    "sha256": "f042c01e9a90b61a0d30b777386e69fdc08beb10ba41d9d48511dec069219628"
+    "sha256": "7148d0802d640b9e096ecb19648b503890aed7c9635b7b15053706e24d38531b"
   },
   {
     "path": "app/ai_budget.py",
@@ -206,8 +201,8 @@
   },
   {
     "path": "app/classroom.py",
-    "bytes": 31099,
-    "sha256": "f84047ad3123160b5b36d5977ed1f7c60f965aafdec90cad7422feef9d5fa798"
+    "bytes": 32291,
+    "sha256": "3ee941e05d49c830dc3a0cb46aa804660491d5a5ada781d263ed1cbcf367a0c4"
   },
   {
     "path": "app/cloud_database.py",
@@ -216,8 +211,8 @@
   },
   {
     "path": "app/config.py",
-    "bytes": 2506,
-    "sha256": "734ed0386143f2f76a8cce7729c48fb2305bc44d0c885465e02b2a2ef643ab52"
+    "bytes": 3047,
+    "sha256": "df6c8f4b52a05f50da40ead968961a8dc8856da72f0aaa00ef143518cf3e7b46"
   },
   {
     "path": "app/data/experiment_catalog.json",
@@ -271,8 +266,8 @@
   },
   {
     "path": "app/main.py",
-    "bytes": 11561,
-    "sha256": "f2327089de3f39f89c1f0f1a800b4ab29450466ae47f6c378c1e777d843d693d"
+    "bytes": 12265,
+    "sha256": "9afabaa5fd7a3c4cde331088f18ee3d9774b3ebd2e6a459ff82af429e9c6aa3a"
   },
   {
     "path": "app/material_parser.py",
@@ -371,8 +366,8 @@
   },
   {
     "path": "app/static/classroom.js",
-    "bytes": 34077,
-    "sha256": "2c1b49ef57629e626c4ed1c6ec61b4f3126b3b706ed31310b937684898f2bba2"
+    "bytes": 34776,
+    "sha256": "1691d262a395b94d941fda4017b639630cd7b83b26218f4e930b96e8b016b085"
   },
   {
     "path": "app/static/flow.js",
@@ -446,8 +441,8 @@
   },
   {
     "path": "app/static/readings.js",
-    "bytes": 31395,
-    "sha256": "30038a323d6f21f25c35469dce8482239915601ee02df2610270686fc2d2e75c"
+    "bytes": 33031,
+    "sha256": "b9014b37d2ad934ef2df6886a4c44f686dfb237f747432cbe34fe39b80a71cef"
   },
   {
     "path": "app/static/render-fixes.css",
@@ -816,8 +811,8 @@
   },
   {
     "path": "app/stats.py",
-    "bytes": 16309,
-    "sha256": "b60128ee0f0a4a1fb05c0fa0bba8c297c545e01642fa0f660539acd6c9e489da"
+    "bytes": 16680,
+    "sha256": "d4aab22f136b4d8b05d4d82e45459e786cc26bb7c462cb3b2d735ae65fc75a90"
   },
   {
     "path": "app/teaching.py",
@@ -833,16 +828,6 @@
     "path": "app/tutor.py",
     "bytes": 25082,
     "sha256": "0d7087958aa9fcf99c46a408b1290533450965935ae43d1b3a52360983a89b6a"
-  },
-  {
-    "path": "catalog.js",
-    "bytes": 39555,
-    "sha256": "650dcbeea032a1f52e2eae81554f8a38fd0a29ea8425720f33b4e31d09dc12e6"
-  },
-  {
-    "path": "classroom.html",
-    "bytes": 2875,
-    "sha256": "92e7d10ed323b0d3d7fd002a155168aeb8273a7a7a5e0ba8bad3697d376a0f45"
   },
   {
     "path": "eval_data/make_normal_cases.py",
@@ -875,21 +860,6 @@
     "sha256": "a9f8c4320d9d124b2c202bfb8f39292192a39af93848c29af48eec5bfe6dabbf"
   },
   {
-    "path": "flow.js",
-    "bytes": 10115,
-    "sha256": "40ccdbd1f25ad6590f56ae25ccbd91db47b7bbbfeb803dc61497737d683695a0"
-  },
-  {
-    "path": "guide.js",
-    "bytes": 36400,
-    "sha256": "551093eb0406c638435ff4aa3d14d0a0395fa4c8b99d0f973f4c55bcd8560c7a"
-  },
-  {
-    "path": "index.html",
-    "bytes": 43434,
-    "sha256": "134e9c4dbfd55cce2ad1d29b3f5881c6e8a6538bc4444d2ae39d3eeee7e8af22"
-  },
-  {
     "path": "models/anomaly_classifier.pkl",
     "bytes": 1126203,
     "sha256": "0235bbd95f6f796e1023bfa41ce438c74d18ae7fd694837da0892f553242c7f0"
@@ -901,8 +871,8 @@
   },
   {
     "path": "render.yaml",
-    "bytes": 659,
-    "sha256": "7618471e32c9cacd2be5c64222c52704edce91aa12a4b9e4009551a0b2bae537"
+    "bytes": 822,
+    "sha256": "35549e4dd86ff5411ad2db501c1f66dbb93d2dba1cf605c5afbfa00f8a4301fc"
   },
   {
     "path": "requirements.txt",
@@ -938,11 +908,6 @@
     "path": "start.sh",
     "bytes": 1471,
     "sha256": "a168211773b27ff5c8cf97c26f4cbe275d3c2fd0847bfd9878e457a93f013be8"
-  },
-  {
-    "path": "task-first.css",
-    "bytes": 9773,
-    "sha256": "ff848584be51eaf6ff237d9661f783139d4ae12d213e2e27b76fab3d9671b11d"
   },
   {
     "path": "test_cases_filled.csv",
@@ -1016,8 +981,8 @@
   },
   {
     "path": "tests/paired_readings_state.cjs",
-    "bytes": 12267,
-    "sha256": "b0eae04d0b1c80c20342928d2fc2f251578ffad52d849f372b877d35385ef705"
+    "bytes": 13303,
+    "sha256": "23365cfc0f85c48c4634696ed72424763b2d43229892b6d75c0c027bdb0c8eb9"
   },
   {
     "path": "tests/session_input_state.cjs",
@@ -1036,8 +1001,8 @@
   },
   {
     "path": "tests/test_api.py",
-    "bytes": 13784,
-    "sha256": "78c14b566f621f22c33f3ca404af0a4d6a404d7d923ea46634e4445fa4e006d2"
+    "bytes": 15083,
+    "sha256": "a49c73cc432d1c141f4cc02ad80be3f71ee2a7883465a02a8dc648b6807bce52"
   },
   {
     "path": "tests/test_catalog_expansion_20261011.py",
@@ -1046,8 +1011,8 @@
   },
   {
     "path": "tests/test_classroom.py",
-    "bytes": 17926,
-    "sha256": "238adc1c2a565f0d42795e61b359758b89e98fab4bf90f5c6a5ed67974fca7e8"
+    "bytes": 19994,
+    "sha256": "6b1242a68677f070f0d778a9ff64c61d63fe6f375eda6c853ad7fdf7ea5f17ba"
   },
   {
     "path": "tests/test_cloud_database.py",
@@ -1056,8 +1021,8 @@
   },
   {
     "path": "tests/test_config.py",
-    "bytes": 1261,
-    "sha256": "44bffe8e9d09ab9c8d9ba1638773b618834a17ccf7ec46798ab534a37d12b0bf"
+    "bytes": 3868,
+    "sha256": "61b56e3abd8b4c802b7b92dfec3ee04691904c349d0c005d0021281c9758e0a2"
   },
   {
     "path": "tests/test_diagnosis_budget.py",
@@ -1185,19 +1150,9 @@
     "sha256": "ad073ff9249eaf249b58ef9b1a7aeb699c479dfbaab975a81903412d6c46603b"
   },
   {
-    "path": "tutor.css",
-    "bytes": 10722,
-    "sha256": "1badd3eaa96d3949276bdcd4a93e0c17a1ef4e770cb4595c6d778ed574fd8380"
-  },
-  {
-    "path": "tutor.js",
-    "bytes": 35450,
-    "sha256": "74efe3a6899a403e7217ce5bd690003162d2ca74d5d8a92d56000d00c18078a4"
-  },
-  {
     "path": "verification/expansion_20261011.json",
     "bytes": 35330,
-    "sha256": "0942811a64aafba48f47f947a05467ce331a6829bc21c121569ce1b1c9d86fba"
+    "sha256": "09c8594a3231775bb922e5b94ffeb4577e5d61be69ef56468ee63334b6d514a0"
   },
   {
     "path": "verification/millikan-textbook-basic.csv",
@@ -1232,7 +1187,7 @@
   {
     "path": "verification/textbook_expansion_20261012.json",
     "bytes": 31671,
-    "sha256": "cd4671a96573044e607e950277a7207aeaec81ced79875dfe975992fef0c23e5"
+    "sha256": "690950f7a6ed31a0a823d484354d8158a7701530702bc16c5d9671250e036dd1"
   },
   {
     "path": "verification/教师班级版验证_20261013.md",
@@ -1266,8 +1221,8 @@
   },
   {
     "path": "教师班级版使用说明.md",
-    "bytes": 3803,
-    "sha256": "ff3cf1e438092967a35f25ee137fc644af720ebe879ca6854dc1ce09ddf87887"
+    "bytes": 3893,
+    "sha256": "807f54b5955666f1a522b15a17f92cbc74e6c16c0a0da88e90c4910a0c6b1f2a"
   },
   {
     "path": "本轮扩充说明_20261011.md",

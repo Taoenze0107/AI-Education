@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import __version__
 from app.config import Settings
 from app.anomaly_detector import AnomalyDetector
 from app.anomaly_import import parse_tabular_upload
@@ -68,13 +69,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     anomaly_detector = AnomalyDetector()
 
+    docs_enabled = settings.enable_api_docs
     app = FastAPI(
         title="AT 大模型诊断与自适应教学 API",
         description=(
             "三路诊断证据汇总、实验知识检索、知识盲区识别、"
             "证据充分性判断、分级提示与修改过程记录。"
         ),
-        version="1.2.0",
+        version=__version__,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
     app.state.settings = settings
     app.state.repository = repository
@@ -281,7 +286,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return knowledge_base.search(q, experiment_id, top_k)
 
     @app.post("/api/v1/knowledge/reload", tags=["知识库"])
-    def reload_knowledge() -> dict[str, int | str]:
+    def reload_knowledge(request: Request) -> dict[str, int | str]:
+        # Re-reads the server file. Only a signed-in teacher may trigger it.
+        actor = getattr(request.state, "lab_actor", None) or {}
+        if not actor.get("user_id"):
+            raise HTTPException(status_code=401, detail="请先登录教师账号后再重新加载知识库。")
+        if actor.get("role") != "teacher":
+            raise HTTPException(status_code=403, detail="只有教师账号可以重新加载知识库。")
         try:
             count = knowledge_base.reload()
         except (OSError, ValueError) as exc:
