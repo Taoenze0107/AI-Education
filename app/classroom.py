@@ -86,11 +86,33 @@ class Register(StrictModel):
     name: str = Field(min_length=1, max_length=60)
     password: str = Field(min_length=10, max_length=128)
     role: str = Field(pattern=r'^(teacher|student)$')
+    teacher_invite_code: str = Field(default='', max_length=200)
 
-    @field_validator('username', 'name', mode='before')
+    @field_validator('username', 'name', 'teacher_invite_code', mode='before')
     @classmethod
     def trim(cls, value):
         return value.strip() if isinstance(value, str) else value
+
+
+def teacher_registration_block(settings, role: str, provided: str) -> str | None:
+    """Return a refusal message, or None when this registration may continue.
+
+    Students never need the teacher code. A configured code is required for
+    teachers. With no code, a public host that sets require_teacher_invite
+    stays closed; a private computer leaves that flag unset and stays open.
+    """
+    if role != 'teacher':
+        return None
+    expected = (settings.teacher_invite_code or '').strip()
+    if expected:
+        offered = hashlib.sha256(provided.encode()).digest()
+        actual = hashlib.sha256(expected.encode()).digest()
+        if not hmac.compare_digest(offered, actual):
+            return '教师注册码不正确。'
+        return None
+    if settings.require_teacher_invite:
+        return '教师注册未开放。请联系网站管理者配置教师注册码后再创建教师账号。'
+    return None
 
 
 class Login(StrictModel):
@@ -365,7 +387,11 @@ def install_classroom(app: FastAPI, db: Database, repository: Repository, static
 
     @router.post('/register',status_code=201)
     def register(payload: Register,req: Request):
-        lab.throttle(req); uid=str(uuid4()); hashed=encode_password(payload.password)
+        lab.throttle(req)
+        blocked = teacher_registration_block(req.app.state.settings, payload.role, payload.teacher_invite_code)
+        if blocked:
+            fail(403, blocked)
+        uid=str(uuid4()); hashed=encode_password(payload.password)
         try:
             with db.connect() as con:
                 con.execute('INSERT INTO lab_users VALUES (?,?,?,?,?,?)',(uid,payload.username.lower(),payload.name,payload.role,hashed,now().isoformat()))

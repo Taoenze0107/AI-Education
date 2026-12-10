@@ -13,7 +13,9 @@ __pycache__
 build
 dist
 *.egg-info
-data
+# Runtime SQLite directory at the repository root only.
+# A bare "data" pattern would also drop app/data, which the image must include.
+/data
 *.db
 *.db-shm
 *.db-wal

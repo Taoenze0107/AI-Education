@@ -237,6 +237,44 @@ def test_empty_stats_and_classroom_routes(setup):
         assert c['teacher'].get(route).status_code==200
 
 
+def register_client(tmp_path, name, **settings):
+    app = create_app(Settings(
+        database_path=tmp_path / f'{name}.db',
+        knowledge_base_path=ROOT / 'app/data/knowledge_base.json',
+        enable_llm=False,
+        **settings,
+    ))
+    return TestClient(app)
+
+
+def test_private_computer_can_register_a_teacher_without_a_code(tmp_path):
+    client = register_client(tmp_path, 'open')
+    result = client.post(BASE + '/register', json=dict(username='localteacher', name='本机老师', role='teacher', password=PASSWORD))
+    assert result.status_code == 201
+    assert result.json()['user']['role'] == 'teacher'
+
+
+def test_configured_teacher_code_rejects_strangers_and_accepts_students(tmp_path):
+    client = register_client(tmp_path, 'coded', teacher_invite_code='lab-teacher-2026')
+    body = dict(username='gated', name='老师', role='teacher', password=PASSWORD)
+    missing = client.post(BASE + '/register', json=body)
+    assert missing.status_code == 403 and '注册码' in missing.json()['detail']
+    wrong = client.post(BASE + '/register', json={**body, 'teacher_invite_code': 'wrong-code'})
+    assert wrong.status_code == 403
+    spaced = client.post(BASE + '/register', json={**body, 'teacher_invite_code': '  lab-teacher-2026  '})
+    assert spaced.status_code == 201
+    student = client.post(BASE + '/register', json=dict(username='stu', name='学生', role='student', password=PASSWORD, teacher_invite_code='wrong-code'))
+    assert student.status_code == 201 and student.json()['user']['role'] == 'student'
+
+
+def test_public_host_without_a_code_refuses_teacher_registration(tmp_path):
+    client = register_client(tmp_path, 'closed', require_teacher_invite=True)
+    refused = client.post(BASE + '/register', json=dict(username='closed', name='老师', role='teacher', password=PASSWORD))
+    assert refused.status_code == 403 and '未开放' in refused.json()['detail']
+    student = client.post(BASE + '/register', json=dict(username='stu', name='学生', role='student', password=PASSWORD))
+    assert student.status_code == 201
+
+
 def test_login_throttle_and_registration_rules(setup):
     c=setup;g=TestClient(c['app'])
     assert g.post(BASE+'/register',json=dict(username='new',name='x',role='admin',password=PASSWORD)).status_code==422

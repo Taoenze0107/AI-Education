@@ -1,5 +1,10 @@
 """教师端班级聚合统计（MS-3）。
 
+``create_stats_router`` 不再由 ``create_app`` 挂载。现行网站对
+``/api/v1/stats/*`` 一律返回 410，统计改在班级作业页按教师权限汇总。
+本模块保留，只给 ``tests/test_stats.py`` 在隔离库上核对聚合查询；
+不要把它重新接到公开路由。
+
 只读查询 SQLite，三张真实表：
   sessions(session_id, student_id, experiment_id, course_id, created_at)
   attempts(attempt_id, session_id, attempt_number, status, hint_level,
@@ -12,8 +17,8 @@ attempts.issue_type ∈ data_error / calculation_error / concept_misunderstandin
                      / mixed / no_error / insufficient_evidence
 outcomes.result ∈ corrected / partially_corrected / unchanged / abandoned
 
-路由通过 ``create_stats_router`` 工厂注入数据库路径，保证与应用 Settings
-使用同一个库，且测试可传入临时库。
+``create_stats_router`` 仍通过参数接收数据库路径，方便测试传入临时库。
+它不是运行中的网站接口。
 """
 from __future__ import annotations
 
@@ -49,6 +54,7 @@ ISSUE_LABELS_ZH = {
 
 
 def create_stats_router(database_path: Path | str) -> APIRouter:
+    """Retired aggregate API, kept for tests. The live app does not include this router."""
     database_path = Path(database_path)
     router = APIRouter(prefix="/api/v1/stats", tags=["teacher-stats"])
 

@@ -11,12 +11,15 @@
 | 环境变量 | 值 |
 | --- | --- |
 | `ENABLE_LLM` | `false` |
+| `ENABLE_API_DOCS` | `false`（关闭 `/docs`、`/redoc`、`/openapi.json`） |
+| `REQUIRE_TEACHER_INVITE` | `true` |
+| `TEACHER_INVITE_CODE` | 自定教师注册码，只保存在 Render，不写入 GitHub |
 | `REQUIRE_PERSISTENT_DATABASE` | `true` |
 | `TURSO_DATABASE_URL` | Turso 提供的 `libsql://…` 数据库地址 |
 | `TURSO_AUTH_TOKEN` | 仅在 Render 后台保存的数据库令牌 |
 
 4. 保存并部署。服务使用仓库里的 Dockerfile，无需付费磁盘；健康检查路径为 `/api/v1/health`。
-5. 注册测试账号、建立班级、提交作业，再重启应用并重新登录，核对记录仍在。
+5. 用教师注册码创建教师账号、建立班级、提交作业，再重启应用并重新登录，核对记录仍在。学生注册不需要这枚注册码，加入班级时使用老师给出的 8 位班级邀请码。
 
 `render.yaml` 提供新建服务的同等配置，所有资源都明确使用 Free。已有服务无需重复创建。
 

@@ -58,10 +58,17 @@ const path = require("node:path");
     report.push({ name, violations: result });
     console.log("AUDIT", name, JSON.stringify(result));
   };
+  const knowledgeDocumentCount = async () => {
+    const response = await page.request.get(BASE_URL + "/api/v1/knowledge/documents");
+    assert.equal(response.status(), 200, await response.text());
+    const documents = await response.json();
+    assert.ok(Array.isArray(documents) && documents.length > 0);
+    return documents.length;
+  };
   await page.goto(BASE_URL);
   await idle();
   assert.match(await page.locator("#healthBadge").innerText(), /服务正常/);
-  assert.equal(await page.locator("#knowledgeResults article").count(), 4);
+  assert.equal(await page.locator("#knowledgeResults article").count(), await knowledgeDocumentCount());
   await page.keyboard.press("Tab");
   assert.equal(
     await page.evaluate(() => document.activeElement.className),
@@ -143,9 +150,24 @@ const path = require("node:path");
     (await page.locator("#knowledgeResults").innerText()).includes("欧姆定律"),
   );
   await click("#browseKnowledgeButton");
-  assert.equal(await page.locator("#knowledgeResults article").count(), 4);
-  await click("#reloadKnowledgeButton");
-  assert.match(await page.locator("#liveStatus").innerText(), /重新加载/);
+  assert.equal(await page.locator("#knowledgeResults article").count(), await knowledgeDocumentCount());
+  // Reload reads the server file and is limited to a signed-in teacher.
+  // The control stays on the help view, which is not the page under test, so activate it directly.
+  const teacherName = "browser-teacher-" + Date.now();
+  const registered = await page.request.post(BASE_URL + "/api/v1/classroom/register", {
+    headers: { Origin: BASE_URL },
+    data: {
+      username: teacherName,
+      name: "浏览器老师",
+      role: "teacher",
+      password: "Browser-Teacher-2026!",
+      ...(process.env.TEACHER_INVITE_CODE ? { teacher_invite_code: process.env.TEACHER_INVITE_CODE } : {}),
+    },
+  });
+  assert.equal(registered.status(), 201, await registered.text());
+  await page.locator("#reloadKnowledgeButton").evaluate((button) => button.click());
+  await idle();
+  assert.match(await page.locator("#liveStatus").innerText(), /知识库已重新加载/);
   await page.locator("#sampleKind").selectOption("insufficient");
   await click("#loadSampleButton");
   await click("#runButton");
