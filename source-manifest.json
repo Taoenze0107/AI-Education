@@ -10,6 +10,11 @@
     "sha256": "32438cb52c214018d3eaf6c6f1432d5bd3b92a5e48b068b62030f5c4d6462644"
   },
   {
+    "path": ".github/workflows/ci.yml",
+    "bytes": 681,
+    "sha256": "a1318f0c5a2a48ad0ed221545c7ca82b95e5288b9cdcf65277d65385d5babc9b"
+  },
+  {
     "path": ".gitignore",
     "bytes": 321,
     "sha256": "9cd80e91d95df6d14a9d51adaca780629e12c64a57b9608e3d78cbeb29bcf361"
@@ -36,8 +41,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 2513,
-    "sha256": "f61fe85afe4daadd16b01dab23ca8c0b623302dd04603088d939582a7d79dd78"
+    "bytes": 2711,
+    "sha256": "14681363a29f1dbcb49ebe0812711b4f8e57a5f97c46c733701c56dfdf625a12"
   },
   {
     "path": "Dockerfile",
@@ -866,8 +871,8 @@
   },
   {
     "path": "pyproject.toml",
-    "bytes": 769,
-    "sha256": "799f74a8a247235e470d5b2faf6588623a35ba78ef2ff6ae41fe60d8a4e1ad24"
+    "bytes": 767,
+    "sha256": "cb7a331c245c0549b86ea151dbaf6dfe5a72d168d2e8d5e997a9bd69f872b1be"
   },
   {
     "path": "render.yaml",
@@ -876,8 +881,8 @@
   },
   {
     "path": "requirements.txt",
-    "bytes": 153,
-    "sha256": "bc55e7e8f985f54aa5357aeb6aaac3f431663281d795b5ba01e0b36917c1615c"
+    "bytes": 145,
+    "sha256": "c102163a03e05ad560607126d570af8527a50d0d8ae8fc77cb075a6e4ad6bd4a"
   },
   {
     "path": "standards/ohms_law.json",
@@ -971,8 +976,8 @@
   },
   {
     "path": "tests/browser/workflow.cjs",
-    "bytes": 8803,
-    "sha256": "bb6461cd1a26bebd1274a7456578d14393907c6847f13e382788230fe09ddd2f"
+    "bytes": 9204,
+    "sha256": "05a6005e1824fd5aa2f0da37fc236d6efbcfd8d4f9f291919b9ad90228a72294"
   },
   {
     "path": "tests/experiment_drafts_state.cjs",

@@ -10,6 +10,8 @@
 - 2026-10-19 对六门实验单位提示的文案修改是有意的，验证摘要已按当前目录更新。
 - 删除仓库根目录不再提供页面的旧前端副本。
 - 版本号统一为 1.2.0，本地默认端口统一为 8000。
+- `requirements.txt` 与开发依赖改为精确版本，并在 Python 3.11 上复测。
+- 增加 GitHub Actions：推送或拉取请求到 `main` 时运行 pytest 与 `tests/*.cjs` 状态脚本。
 
 # Version 1.1.0 — accessible revision
 

@@ -58,10 +58,17 @@ const path = require("node:path");
     report.push({ name, violations: result });
     console.log("AUDIT", name, JSON.stringify(result));
   };
+  const knowledgeDocumentCount = async () => {
+    const response = await page.request.get(BASE_URL + "/api/v1/knowledge/documents");
+    assert.equal(response.status(), 200, await response.text());
+    const documents = await response.json();
+    assert.ok(Array.isArray(documents) && documents.length > 0);
+    return documents.length;
+  };
   await page.goto(BASE_URL);
   await idle();
   assert.match(await page.locator("#healthBadge").innerText(), /服务正常/);
-  assert.equal(await page.locator("#knowledgeResults article").count(), 4);
+  assert.equal(await page.locator("#knowledgeResults article").count(), await knowledgeDocumentCount());
   await page.keyboard.press("Tab");
   assert.equal(
     await page.evaluate(() => document.activeElement.className),
@@ -143,7 +150,7 @@ const path = require("node:path");
     (await page.locator("#knowledgeResults").innerText()).includes("欧姆定律"),
   );
   await click("#browseKnowledgeButton");
-  assert.equal(await page.locator("#knowledgeResults article").count(), 4);
+  assert.equal(await page.locator("#knowledgeResults article").count(), await knowledgeDocumentCount());
   // Reload reads the server file and is limited to a signed-in teacher.
   // The control stays on the help view, which is not the page under test, so activate it directly.
   const teacherName = "browser-teacher-" + Date.now();
