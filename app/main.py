@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import logging
 import math
+import time
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
@@ -46,6 +49,7 @@ from app.learning import install_learning
 
 STATIC_DIRECTORY = Path(__file__).resolve().parent / "static"
 STATIC_INDEX = STATIC_DIRECTORY / "index.html"
+logger = logging.getLogger("ai_education.api")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
