@@ -100,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_learning(app, database, classroom)
     app.include_router(create_catalog_router(STATIC_INDEX))
 
-        @app.middleware("http")
+    @app.middleware("http")
     async def request_logging_middleware(request: Request, call_next):
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
         request.state.request_id = request_id
