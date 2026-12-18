@@ -100,6 +100,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_learning(app, database, classroom)
     app.include_router(create_catalog_router(STATIC_INDEX))
 
+        @app.middleware("http")
+    async def request_logging_middleware(request: Request, call_next):
+        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+        request.state.request_id = request_id
+        start = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration_ms = round((time.perf_counter() - start) * 1000, 1)
+            logger.exception(
+                "request_failed request_id=%s method=%s path=%s duration_ms=%s",
+                request_id,
+                request.method,
+                request.url.path,
+                duration_ms,
+            )
+            raise
+        duration_ms = round((time.perf_counter() - start) * 1000, 1)
+        response.headers["X-Request-ID"] = request_id
+        log_fn = logger.warning if response.status_code >= 400 else logger.info
+        log_fn(
+            "request_completed request_id=%s method=%s path=%s status=%s duration_ms=%s",
+            request_id,
+            request.method,
+            request.url.path,
+            response.status_code,
+            duration_ms,
+        )
+        return response
+
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(_request, exc: RequestValidationError) -> JSONResponse:
         # The JSON parser accepts NaN/Infinity; report those rejected values safely.
